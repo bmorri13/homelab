@@ -157,11 +157,15 @@
       ]
     },
     {
-      "description": "Everything in the homelab agents image (Python lock and both Chainguard digests, which must move together) rebuilds the same :main image the CronJobs run: one PR, one rebuild. requirements.txt is a uv pip compile lock that Renovate regenerates itself (the pip-compile manager, above) from the pins in requirements.in, so every transitive pin moves with the package that needs it.",
+      "description": "Everything in the homelab agents image (Python lock and both Chainguard digests, which must move together) rebuilds the same :main image the CronJobs run: one PR, one rebuild. requirements.txt is a uv pip compile lock that Renovate regenerates itself (the pip-compile manager, above) from the pins in requirements.in, so every transitive pin moves with the package that needs it. The branch moves once a week, Mondays before 06:00 UTC, and not in between (updateNotScheduled): the triage agent counts its three days from the branch's last commit, because a Chainguard digest has no release date, and while Renovate pushed a new digest or a new claude-agent-sdk most days that wait started again every day and nothing merged (#507 was pushed 11 times in its first 8 days). Pushed on Monday, it is old enough on Thursday. To take an update sooner, tick the rebase box on the pull request and merge it by hand.",
       "matchFileNames": [
         "infrastructure_tooling/homelab_agents/image/**"
       ],
-      "groupName": "homelab-agents image"
+      "groupName": "homelab-agents image",
+      "schedule": [
+        "* 0-5 * * 1"
+      ],
+      "updateNotScheduled": false
     },
     {
       "description": "The mcp-for-argocd image (infrastructure_tooling/mcp_for_argocd_image): both Chainguard Node digests build the same image, so they move in one PR, and the image must be rebuilt and its new digest pinned in toolhive_mcp values (mcpServers.argocd) after merge.",
@@ -258,13 +262,14 @@
       "enabled": false
     },
     {
-      "description": "Chainguard rebuilds its latest images about daily, so each digest would otherwise open a new PR right after the last one merges. Check them weekly, Mondays before 06:00 UTC.",
+      "description": "Chainguard rebuilds its latest images about daily, so each digest would otherwise open a new PR right after the last one merges. Check them weekly, Mondays before 06:00 UTC, and leave an open branch alone until the next Monday (updateNotScheduled): a branch that takes each day's digest is never three days old, so the triage agent never merges it.",
       "matchPackageNames": [
         "cgr.dev/chainguard/**"
       ],
       "schedule": [
         "* 0-5 * * 1"
-      ]
+      ],
+      "updateNotScheduled": false
     },
     {
       "description": "Every update waits until its release is three days old (minimumReleaseAge at the top of this file), so a release that upstream pulls or that turns out to be compromised never reaches a pull request. Renovate can only do that where the registry says when a version was released: Docker Hub, Helm repositories, PyPI, GitHub releases and tags, and the Terraform registry do. These registries do not, and Renovate would hold their updates for ever (they sit under Pending Status Checks on the Dependency Dashboard and no pull request opens), so for them the wait is skipped here and kept by the triage agent instead: it merges nothing whose newest release, or whose commit when there is no release date, is under three days old. A person merging one of these by hand should check the release date in the triage note first. Add a registry here when its updates show up as pending for more than three days. The weekly lock file refresh has no release date either (lockFileMaintenance, above): the agent's wait covers it the same way. Docker Hub counts from the last push of a tag, so a tag that is rebuilt (postgres:17.12-trixie) starts its three days again.",
