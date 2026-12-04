@@ -1,6 +1,6 @@
 dependencies:
 - name: toolhive-operator
   repository: oci://ghcr.io/stacklok/toolhive
-  version: 0.64.0
-digest: sha256:80fa7e586142b77e842416fb1b90418282349c5af336df04b3e57c3c9dc328c2
-generated: "2026-11-11T01:39:40.675322735Z"
+  version: 0.76.0
+digest: sha256:6b6a140a69ae0cfed7156b7618a4bff9509c8e337002e84ce407484e7f1e8473
+generated: "2026-12-04T19:53:36.907905229Z"
