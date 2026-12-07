@@ -663,6 +663,14 @@ LOWRISK_IP_TAIL = (
     "| eval user=\"\", src=ti_indicator, object=index.\"/\".sourcetype, "
 )
 TOR = "match(ti_category, \"(^|;)tor(;|$)\")"
+# A request Cloudflare refused at the edge never reached a site here, so it is not a
+# finding. Only an event that says all of it: the address is the client (not text in a
+# path or user agent), the action is block and the response an error. Every coalesce
+# makes a missing field count as not blocked, so the event is still reported.
+NOT_EDGE_BLOCKED = (
+    "| eval hl_edge_block=if(sourcetype==\"cloudflare:firewall\" AND coalesce(action, \"\")==\"block\" AND coalesce(clientIP, \"\")==ti_indicator AND coalesce(tonumber(edgeResponseStatus), 0)>=400, 1, 0) "
+    "| where hl_edge_block==0 "
+)
 
 det("HL - Connection with a Tor exit node",
     "T1090.003", "Command and Control", "low", "",
@@ -670,12 +678,12 @@ det("HL - Connection with a Tor exit node",
     "NOT k8s.namespace.name IN (toolhive-clients, toolhive-mcp, toolhive-system) "
     "| rex max_match=0 field=_raw \"(?<hl_ipv4>(?<![0-9.])(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?!\\.?[0-9]))\" "
     "| where isnotnull(hl_ipv4) "
-    + lowrisk_ip_match(TOR) + LOWRISK_IP_TAIL +
+    + lowrisk_ip_match(TOR) + NOT_EDGE_BLOCKED + LOWRISK_IP_TAIL +
     "detail=\"Tor exit node \".ti_indicator.\" (\".mvjoin(context, \" | \").\") in \".count.\" events, index=\".index.\" sourcetype=\".sourcetype.\" host=\".host.\"; sample: \".sample "
     "| convert ctime(first_seen) ctime(last_seen) ",
     "on a monitored host: logger 'hl-test tor <an address from | inputlookup hl_ti_feed_lowrisk where category=\"tor\">' (a log line only; nothing connects to it)",
     suppress="src,host", period="24h",
-    description="An address on the Tor Project's exit list (hl_ti_feed_lowrisk.csv, category tor, refreshed every 6 hours) appeared in any event: something reached a service here through Tor, or a host connected to Tor (a pod or host making the connection is the serious case). Tor is not malicious by itself, so low. Addresses also on the hand-picked or medium feed lists are left to those detections, and those in the hl_ti_feed_allowed macro are skipped. Not searched: the agents' run log and gateway, and homelab:detection.")
+    description="An address on the Tor Project's exit list (hl_ti_feed_lowrisk.csv, category tor, refreshed every 6 hours) appeared in any event: something reached a service here through Tor, or a host connected to Tor (a pod or host making the connection is the serious case). Tor is not malicious by itself, so low. Requests from the address that Cloudflare blocked at the edge (cloudflare:firewall, action=block, an error status) are not reported; a logged, skipped or challenged one is, and so is the address in any other log. Addresses also on the hand-picked or medium feed lists are left to those detections, and those in the hl_ti_feed_allowed macro are skipped. Not searched: the agents' run log and gateway, and homelab:detection.")
 
 det("HL - Reported attacker IP seen in logs",
     "T1110", "Credential Access", "low", "",
@@ -683,14 +691,7 @@ det("HL - Reported attacker IP seen in logs",
     "NOT k8s.namespace.name IN (toolhive-clients, toolhive-mcp, toolhive-system) "
     "| rex max_match=0 field=_raw \"(?<hl_ipv4>(?<![0-9.])(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?!\\.?[0-9]))\" "
     "| where isnotnull(hl_ipv4) "
-    + lowrisk_ip_match(f"match(ti_category, \"(^|;)attacker(;|$)\") AND NOT {TOR}") +
-    # A request Cloudflare refused at the edge never reached a site here, so it is not a
-    # finding. Only an event that says all of it: the address is the client (not text in a
-    # path or user agent), the action is block and the response an error. Every coalesce
-    # makes a missing field count as not blocked, so the event is still reported.
-    "| eval hl_edge_block=if(sourcetype==\"cloudflare:firewall\" AND coalesce(action, \"\")==\"block\" AND coalesce(clientIP, \"\")==ti_indicator AND coalesce(tonumber(edgeResponseStatus), 0)>=400, 1, 0) "
-    "| where hl_edge_block==0 "
-    + LOWRISK_IP_TAIL +
+    + lowrisk_ip_match(f"match(ti_category, \"(^|;)attacker(;|$)\") AND NOT {TOR}") + NOT_EDGE_BLOCKED + LOWRISK_IP_TAIL +
     "detail=\"reported attacker \".ti_indicator.\" (\".mvjoin(context, \" | \").\") in \".count.\" events, index=\".index.\" sourcetype=\".sourcetype.\" host=\".host.\"; sample: \".sample "
     "| convert ctime(first_seen) ctime(last_seen) ",
     "on a monitored host: logger 'hl-test attacker <an address from | inputlookup hl_ti_feed_lowrisk where category=\"attacker\">' (a log line only; nothing connects to it)",
