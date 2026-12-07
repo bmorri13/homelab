@@ -13,8 +13,8 @@
 # Python): bump them together. Nothing secret is built in; credentials are read at run
 # time from Vault and projected ServiceAccount tokens.
 
-ARG PYTHON_DEV=cgr.dev/chainguard/python:latest-dev@sha256:98a454b333973e5829d56719e22ea0a27588264e905c2884b51d720e8d030c4b
-ARG PYTHON_RUNTIME=cgr.dev/chainguard/python:latest@sha256:996acbcf4149df29073e8063aa0fe504f548eb019c37b80828d1465f9dfdbb54
+ARG PYTHON_DEV=cgr.dev/chainguard/python:latest-dev@sha256:f986be537cd1915982904bb071821cc97b4dedf65e79bfad394c1c2d35dca159
+ARG PYTHON_RUNTIME=cgr.dev/chainguard/python:latest@sha256:dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8
 
 # --- builder: virtualenv with the pinned, hash-checked dependencies -------------------
 FROM ${PYTHON_DEV} AS builder
