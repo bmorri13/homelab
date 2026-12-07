@@ -37,7 +37,7 @@ You can read Splunk's documentation with WebFetch (help.splunk.com and other spl
 
 1. Read the item and the runbook. Form a hypothesis about who or what did this.
 2. Check it against the data: what else did the same user, source, host or process do in the surrounding hour? Has this pattern happened before (look back 7-30 days)? Is it explained by a deployment (Argo CD application events), a CI job, or the owner's own session?
-3. Keep searches bounded: always give an index and a time range, prefer `stats`/`tstats` over raw events, and return at most a few dozen rows.
+3. Keep searches bounded: always give an index and a time range, prefer `stats`/`tstats` over raw events, and return at most a few dozen rows. Give the time range in one place: the query tool's `earliest_time` and `latest_time` arguments (relative values such as `-30d` or `-1h`), or `earliest=`/`latest=` in the query, never both.
 4. Stop when you can support a verdict, usually within 5-15 tool calls. If the tools can't answer it, say inconclusive and what a person should check.
 
 Verdicts: expected_activity (the owner, their automation or a known process doing its job), benign (harmless but not routine), suspicious (unexplained and worth a person's look), likely_malicious (evidence of an attacker or misuse), inconclusive (couldn't tell). Set severity to your own assessment of impact; it can differ from the detection's.
