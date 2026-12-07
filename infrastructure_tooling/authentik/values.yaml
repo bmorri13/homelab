@@ -106,7 +106,7 @@ authentik:
     # Digest inside tag, not in digest:, so Renovate bumps both together.
     image:
       repository: ghcr.io/goauthentik/server
-      tag: 2026.8.6@sha256:da89d8338a3b1889800eb033fd61f8d43f7aa9a1c5a042cb5e03d891b1f0c56c
+      tag: 2026.11.0@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
     # Secrets from the ExternalSecret. env wins over the chart's own config Secret.
     env:
       - name: AUTHENTIK_SECRET_KEY
