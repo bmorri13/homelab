@@ -435,7 +435,7 @@ Changing `cores` in the same apply reboots the VM, because the bpg provider defa
 ```bash
 apt-get install -y nfs-common
 mkdir -p /mnt/unraid-splunk
-echo '192.168.1.227:/mnt/user/splunk /mnt/unraid-splunk nfs soft,timeo=150,retrans=3,_netdev,nofail 0 0' >> /etc/fstab
+echo '192.168.1.226:/mnt/user/splunk /mnt/unraid-splunk nfs soft,timeo=150,retrans=3,_netdev,nofail 0 0' >> /etc/fstab
 mount /mnt/unraid-splunk
 mkdir -p /mnt/unraid-splunk/frozen /mnt/unraid-splunk/backups
 touch /mnt/unraid-splunk/.splunk-archive
