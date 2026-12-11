@@ -89,8 +89,11 @@ postgres:
       size: 2Gi
     nfs:
       # The Unraid share that also holds the Splunk config backups (Splunk README,
-      # "Unraid NFS share"), in its own directory, mode 700.
-      server: 192.168.1.227
+      # "Unraid NFS share"), in its own directory, mode 700. A PersistentVolume's
+      # server can't be changed in place: after changing it here, delete the PVC and
+      # the PV (both named authentik-postgres-backup) so Argo CD recreates them. The
+      # dumps stay on the share.
+      server: 192.168.1.226
       path: /mnt/user/splunk/authentik
       size: 2Gi
     activeDeadlineSeconds: 900
