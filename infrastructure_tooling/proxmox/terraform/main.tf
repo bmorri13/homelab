@@ -217,3 +217,25 @@ module "siem_agent_test_vm" {
   vm_username    = "ubuntu"
   vm_password    = var.vm_password
 }
+
+# Hyperliquid trading bot VM on proxmox3
+module "hl_bot_01" {
+  source = "./modules/proxmox-vm"
+
+  vm_name        = "hl-bot-01"
+  description    = "Terraform-managed Ubuntu 24.04 VM for the Hyperliquid trading bot (gluetun/Mullvad + bot compose stack)"
+  tags           = ["terraform", "ubuntu", "trading-bot"]
+  target_node    = "proxmox3"
+  template_vm_id = 9005
+  cores          = 2
+  memory         = 4096
+  disk_size      = "50"
+
+  # Shared configuration
+  disk_storage   = var.disk_storage
+  network_bridge = var.network_bridge
+  dns_servers    = var.dns_servers
+  dns_domain     = var.dns_domain
+  vm_username    = "ubuntu"
+  vm_password    = var.vm_password
+}
