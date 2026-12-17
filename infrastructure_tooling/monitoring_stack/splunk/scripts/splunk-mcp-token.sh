@@ -3,7 +3,8 @@
 # first if it is missing, with a random password that is never stored: the gateway
 # only ever uses tokens. Each run mints a new token; earlier ones stay valid until
 # they expire, so delete them under Settings > Tokens once the new one is in use.
-#   usage: ./scripts/splunk-mcp-token.sh [expires_on]   (default +180d, the app's maximum)
+#   usage: ./scripts/splunk-mcp-token.sh [expires_on]   (default +180d; the app caps it at
+#   the expiry of its encryption key)
 # The user is mcp-gateway (role mcp_reader, the gateway's splunk backend) unless
 # MCP_USER/MCP_ROLE say otherwise; the agents' backend (splunk-agent) uses
 #   MCP_USER=mcp-agent MCP_ROLE=mcp_agent ./scripts/splunk-mcp-token.sh
@@ -42,16 +43,20 @@ elif [[ "$status" != 200 ]]; then
     exit 1
 fi
 
-resp=$(splunk_api -G "$BASE/services/mcp_token" --data-urlencode "username=$MCP_USER" \
-    --data-urlencode "expires_on=$EXPIRES" --data-urlencode "output_mode=json" 3</dev/null)
+# App 2.1.0 and later: tokens are created on /services/mcp_token/tokens.
+resp=$(splunk_api -X POST "$BASE/services/mcp_token/tokens?output_mode=json" \
+    --data-urlencode "username=$MCP_USER" --data-urlencode "expires_on=$EXPIRES" 3</dev/null)
 printf '%s' "$resp" | python3 -c '
 import json, sys
 raw = sys.stdin.read()
 try:
-    token = json.loads(raw).get("token")
+    body = json.loads(raw)
 except ValueError:
-    token = None
+    body = {}
+token = body.get("token")
 if not token:
     sys.exit("minting the MCP token failed: " + raw[:300])
+if body.get("message"):  # set when the app shortened the expiry
+    print(body["message"], file=sys.stderr)
 print(token)'
 echo "minted an MCP token for $MCP_USER (expires_on $EXPIRES)" >&2
