@@ -159,7 +159,11 @@ The MCP gateway on k3s-01 (`infrastructure_tooling/toolhive_mcp`) reaches Splunk
 
 The Splunk MCP Server app (Splunkbase) is not in the repo (Splunkbase license). Install it by hand into `/srv/splunk/etc/apps/Splunk_MCP_Server` (extract the `.tgz`, `chown -R 41812:41812`, restart Splunk). `deploy.sh` leaves it alone. Its endpoint is `https://192.168.4.11:8089/services/mcp`.
 
-The gateway authenticates as the local user `mcp-gateway` with the `mcp_reader` role (`00_homelab_roles`): search on every index, plus the app's `mcp_tool_execute` capability, no admin rights. MCP tokens are encrypted Splunk tokens, valid for at most 180 days, minted by an admin:
+To upgrade it, back up the app directory outside `etc/apps`, replace it with the new version, and carry over `local/` and `metadata/local.meta`. `local/passwords.conf` holds the key that encrypts the MCP tokens; without it every token has to be minted again. `local/mcp.conf` sets `default_row_limit = 100` (2.2.0 raised the default to 10,000, which floods an agent's context). For up to a minute after the restart the endpoint can answer valid tokens with 401. Built-in tools added by an upgrade start disabled; an admin enables them on the app's Tools page. A new tool without `readOnlyHint` also needs an entry in the gateway's `authz.writeTools` ([`../../toolhive_mcp`](../../toolhive_mcp/README.md#splunk-and-cribl)).
+
+Of the tools added in 2.1.0 and 2.2.0, `splunk_submit_query`, `splunk_get_query_results`, `splunk_cancel_query`, `splunk_get_fired_alert_results` and `splunk_find_silent_alerts` are enabled. `splunk_get_alert_action_status` is left disabled: in 2.2.0 it answers "No firing with sid ..." for every alert in an app whose name starts with a digit, which is all of ours. Splunk base64-encodes such an app name in the search ID (`85_falco` becomes `ODVfZmFsY28`) and the tool looks for the plain name. Try it again after the next upgrade.
+
+The gateway authenticates as the local user `mcp-gateway` with the `mcp_reader` role (`00_homelab_roles`): search on every index, plus the app's `mcp_tool_execute` capability, no admin rights. MCP tokens are encrypted Splunk tokens, minted by an admin for 180 days by default. A token can't outlive the app's encryption key, which expires on 2027-06-15; to replace the key, disable every token, delete and regenerate the key in the app, then mint and store both tokens again:
 
 ```bash
 # On security-tooling-01. Creates mcp-gateway if missing (random password, not kept)
@@ -228,7 +232,7 @@ Splunkbase apps are licensed by Splunk, so they are not committed here. Download
 
 | App | Version | Why |
 |---|---|---|
-| `Splunk_MCP_Server` (Splunk MCP Server) | 2.0.0 | The MCP endpoint the gateway on k3s-01 uses. See [MCP access](#mcp-access). |
+| `Splunk_MCP_Server` (Splunk MCP Server) | 2.2.0 | The MCP endpoint the gateway on k3s-01 uses. See [MCP access](#mcp-access). |
 | `Splunk_SA_CIM` (Common Information Model) | 8.7.0 | CIM data models. Everything CIM-based (Security Essentials, detections) needs it. |
 | `ocsf_cim_addon_for_splunk` (OCSF-CIM Add-On) | 1.1.0 | Maps the OCSF sourcetypes onto CIM: `ubiquiti:unifi:ocsf` to Network Traffic, `falco:ocsf` to Alerts. |
 | `Splunk_Security_Essentials` (Security Essentials) | 3.8.3 | Detection library (Splunk Security Content), MITRE ATT&CK coverage, data inventory. Downloads content from `securitycontent.scs.splunk.com` when opened. Nothing is scheduled out of the box. About 290 MB, which also makes each nightly config backup larger. |

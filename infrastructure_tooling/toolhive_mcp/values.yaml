@@ -721,6 +721,11 @@ authz:
     # outputlookup, ...); mcp-gateway's mcp_reader role has no admin or delete.
     - splunk_splunk_run_query
     - splunk_splunk_run_saved_search
+    # The same SPL as a background job, and cancelling it. Splunk refuses both
+    # reading and cancelling another user's job. The read-only third of the set,
+    # splunk_get_query_results, carries readOnlyHint.
+    - splunk_splunk_submit_query
+    - splunk_splunk_cancel_query
     # Starts a Cribl Search job.
     - cribl_cribl_runSearchQuery
     # Replaces a live pipeline's config in the Leader's default group (takes

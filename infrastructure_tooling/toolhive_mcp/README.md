@@ -435,7 +435,8 @@ Tool names repeat the prefix (`splunk_splunk_run_query`,
 testing, every tool of both is allowed:
 
 - Splunk's read tools carry `readOnlyHint`.
-- `splunk_run_query`, `splunk_run_saved_search` (SPL), `cribl_runSearchQuery`,
+- `splunk_run_query`, `splunk_run_saved_search`, `splunk_submit_query` (SPL),
+  `splunk_cancel_query` (the caller's own jobs), `cribl_runSearchQuery`,
   `cribl_setPipelineConfig` (rewrites a live pipeline), and the three Cribl
   notebook editors are in `authz.writeTools`.
 - The 11 Cribl readers, which carry no annotations, are in `authz.readOnlyTools`.
