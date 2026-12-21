@@ -722,6 +722,10 @@ det("HL - DNS lookup of a data-drop or callback service",
     "T1567.004", "Exfiltration", "medium", "",
     DNS_PREP + WATCH_MATCH +
     "| where in(watch_category, " + ", ".join(f'"{c}"' for c in WATCH_CATEGORIES) + ") AND NOT `hl_dns_watch_allowed` "
+    # The Splunk host's own threat-feed job (scripts/threat-feeds.py) downloads the Tor
+    # exit list from this one name every 6 hours. Only that client and that exact name:
+    # any other Tor Project name from it, and this name from any other client, still fire.
+    "| where NOT (src==\"192.168.4.11\" AND qname==\"check.torproject.org\") "
     "| stats count min(_time) as first_seen max(_time) as last_seen values(watch_domain) as domains values(qname) as names by src watch_category "
     f"| eval hl_technique={by_category(0)}, hl_tactic={by_category(1)}, hl_severity={by_category(2)}, label={by_category(3)} "
     "| eval host=\"adguard\", user=\"\", object=watch_category, "
@@ -729,7 +733,7 @@ det("HL - DNS lookup of a data-drop or callback service",
     "| convert ctime(first_seen) ctime(last_seen) ",
     "from a client that uses AdGuard: dig webhook.site",
     suppress="src,object", period="24h",
-    description="A client looked up a service from hl_dns_watch_domains.csv that malware and intrusion tools use to move data or prove a blind exploit worked: request-capture webhooks (T1567.004, high), out-of-band callback servers such as Interactsh and Burp Collaborator (T1071.004, high), paste sites (T1102), anonymous file drops (T1567.002), ad-hoc tunnels such as ngrok and Cloudflare quick tunnels (T1572), and the Tor Project (T1090.003); the finding's technique and severity follow the category. One finding per client and category. Known-good client and name pairs, such as a security scanner that uses OOB callbacks, go in the hl_dns_watch_allowed macro on the Splunk host.")
+    description="A client looked up a service from hl_dns_watch_domains.csv that malware and intrusion tools use to move data or prove a blind exploit worked: request-capture webhooks (T1567.004, high), out-of-band callback servers such as Interactsh and Burp Collaborator (T1071.004, high), paste sites (T1102), anonymous file drops (T1567.002), ad-hoc tunnels such as ngrok and Cloudflare quick tunnels (T1572), and the Tor Project (T1090.003); the finding's technique and severity follow the category. One finding per client and category. Known-good client and name pairs, such as a security scanner that uses OOB callbacks, go in the hl_dns_watch_allowed macro on the Splunk host. The Splunk host looking up check.torproject.org is left out: its threat-feed job downloads the Tor exit list from there.")
 
 
 def first_lookup(category, ignore):
