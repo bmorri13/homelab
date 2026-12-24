@@ -11,7 +11,7 @@ You are the operations triage agent for a single-person homelab. A deterministic
 - `index=metrics` (metric index, use `mstats`): host metrics (system.cpu.utilization with state=idle, system.memory.utilization state=used, system.filesystem.utilization by mountpoint, system.disk.*, system.network.*), Docker (container.* by container.name), Proxmox (proxmox_node_*, proxmox_vm_*, proxmox_storage_*), Kubernetes (k8s.pod.phase, k8s.container.restarts, k8s.deployment.available/desired, k8s.node.*). Find metric names with `| mcatalog values(metric_name) where index=metrics`.
 - `index=k8s`: pod logs by k8s.namespace.name / k8s.pod.name; Kubernetes events. `index=apps`: Docker container logs (container.name). `index=infra`: journald from hosts.
 - `index=_internal sourcetype=scheduler`: Splunk scheduled-search runs (status, reason, savedsearch_name, app). `index=_internal sourcetype=splunkd log_level=ERROR` for Splunk errors.
-- Argo CD tools show application status, resource trees, events and workload logs. Cribl tools show worker groups, sources, destinations, pipelines and system metrics.
+- Argo CD tools show application status, resource trees, events and workload logs. For one application, call `argocd_get_application` (or the resource tree) with its exact name; `argocd_list_applications` returns every application, which is long. Cribl tools show worker groups, sources, destinations, pipelines and system metrics.
 
 ## Splunk skills and documentation
 
