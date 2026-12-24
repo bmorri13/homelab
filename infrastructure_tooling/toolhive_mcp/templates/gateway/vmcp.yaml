@@ -16,8 +16,8 @@ $subs, so none of the client rules below apply to them; each gets only its own
 tool allowlist.
 */}}
 {{- $agentSubs := list }}
-{{- range $agent, $_ := .Values.auth.agents }}
-{{- $agentSubs = append $agentSubs (printf "system:serviceaccount:%s:%s" $.Values.auth.clientNamespace $agent) }}
+{{- range $agent, $cfg := .Values.auth.agents }}
+{{- $agentSubs = append $agentSubs (printf "system:serviceaccount:%s:%s" ($cfg.namespace | default $.Values.auth.clientNamespace) $agent) }}
 {{- end }}
 {{- $isAgent := printf "%s.contains(principal.claim_sub)" ($agentSubs | toJson) }}
 apiVersion: toolhive.stacklok.dev/v1beta1
@@ -71,7 +71,7 @@ spec:
           {{- range $cfg.tools }}{{ $tools = append $tools (printf "Tool::%s" (. | quote)) }}{{ end }}
           - |-
             permit(principal, action == Action::"call_tool", resource)
-            when { principal has claim_sub && principal.claim_sub == {{ printf "system:serviceaccount:%s:%s" $.Values.auth.clientNamespace $agent | quote }} && resource in [{{ join ", " $tools }}] };
+            when { principal has claim_sub && principal.claim_sub == {{ printf "system:serviceaccount:%s:%s" ($cfg.namespace | default $.Values.auth.clientNamespace) $agent | quote }} && resource in [{{ join ", " $tools }}] };
           {{- end }}
           # The agents' Splunk backend (read-only mcp-agent user) is for agents
           # only, whatever readOnlyHint or extraPolicies would otherwise allow.

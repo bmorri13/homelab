@@ -15,7 +15,12 @@ metadata:
     {{- include "toolhive-mcp.labels" . | nindent 4 }}
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
-{{- range concat .Values.auth.clients (keys .Values.auth.agents | sortAlpha) }}
+{{- /* An agent with a namespace of its own brings its ServiceAccount with it. */}}
+{{- $here := list }}
+{{- range $agent, $cfg := .Values.auth.agents }}
+{{- if not $cfg.namespace }}{{ $here = append $here $agent }}{{ end }}
+{{- end }}
+{{- range concat .Values.auth.clients ($here | sortAlpha) }}
 ---
 apiVersion: v1
 kind: ServiceAccount

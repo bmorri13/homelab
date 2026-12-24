@@ -122,6 +122,56 @@ spec:
       ports:
         - {protocol: TCP, port: 4483}
 {{- end }}
+{{- with .Values.networkPolicy.probePods }}
+---
+# The dependency-update agent (infrastructure_tooling/software_factory) checks after a
+# merge that things still work: the vMCP (it authenticates like every client) and the
+# docs server's proxy, and nothing else in this namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-probes-vmcp
+  labels:
+    {{- include "toolhive-mcp.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: virtualmcpserver
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .podLabels | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 4483}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-probes-docs
+  labels:
+    {{- include "toolhive-mcp.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: mcpserver
+      toolhive-name: {{ .docsServer }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .podLabels | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: 8080}
+{{- end }}
 {{- range $name, $server := .Values.mcpServers }}
 {{- if and $server.enabled $server.egress }}
 ---
