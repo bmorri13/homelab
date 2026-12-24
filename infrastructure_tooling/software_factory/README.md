@@ -20,6 +20,13 @@ A run that finds nothing new calls no model.
 
 The pod's only Kubernetes permission is `get` on Argo CD Applications. It has a read-only root filesystem and can reach only DNS, the API server and HTTPS on the internet.
 
+## Alerts
+
+Two Splunk searches (app `85_homelab_ops`, at :25 and :55) post to Slack:
+
+- *Software factory - after-merge check failed*: a merged update did not pass its check. The card names what failed and links the revert, which waits for a person. One card per pull request.
+- *Software factory - not running or failing*: no run has finished for 90 minutes (three in a row), or every model call in the last 3 hours failed.
+
 ## Install
 
 ```bash

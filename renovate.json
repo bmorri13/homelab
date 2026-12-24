@@ -3,6 +3,7 @@
   "extends": [
     "config:recommended"
   ],
+  "prConcurrentLimit": 30,
   "minimumReleaseAge": "3 days",
   "lockFileMaintenance": {
     "minimumReleaseAge": null
