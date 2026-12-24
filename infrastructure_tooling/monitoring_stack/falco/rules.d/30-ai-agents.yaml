@@ -13,6 +13,8 @@
 # Credentials an agent has no reason to open: SSH private keys, cloud, cluster and
 # infrastructure credentials, package registry tokens, shell history, other
 # processes' environments, other agents' auth files, private key files.
+# example.tfvars is a template with placeholders, like .env.example below, and holds no
+# secrets. Every other .tfvars name is matched.
 - macro: ai_agent_secret_file
   condition: >-
     ((fd.name contains "/.ssh/" and not fd.name endswith ".pub" and
@@ -26,7 +28,8 @@
      fd.name endswith "/.netrc" or fd.name endswith "/.git-credentials" or
      fd.name endswith "/.vault-token" or
      fd.filename startswith terraform.tfstate or
-     fd.name endswith ".tfvars" or fd.name endswith ".tfvars.json" or
+     (fd.name endswith ".tfvars" and not fd.filename = example.tfvars) or
+     fd.name endswith ".tfvars.json" or
      (fd.name contains "/.config/gcloud/" and
       (fd.filename in (credentials.db, access_tokens.db, application_default_credentials.json) or
        fd.name contains "/legacy_credentials/")) or
