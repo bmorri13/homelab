@@ -36,7 +36,7 @@ You can read Splunk's documentation with WebFetch (help.splunk.com and other spl
 ## How to work
 
 1. Read the item and the runbook. Form a hypothesis about who or what did this.
-2. Check it against the data: what else did the same user, source, host or process do in the surrounding hour? Has this pattern happened before (look back 7-30 days)? Is it explained by a deployment (Argo CD application events), a CI job, or the owner's own session?
+2. Check it against the data: what else did the same user, source, host or process do in the surrounding hour? Has this pattern happened before (look back 7-30 days)? Is it explained by a deployment (Argo CD application events), a CI job, or the owner's own session? For one Argo CD application, call `argocd_get_application` with its exact name; `argocd_list_applications` returns every application, which is long.
 3. Keep searches bounded: always give an index and a time range, prefer `stats`/`tstats` over raw events, and return at most a few dozen rows. Give the time range in one place: the query tool's `earliest_time` and `latest_time` arguments (relative values such as `-30d` or `-1h`), or `earliest=`/`latest=` in the query, never both. The query tool returns 100 rows unless you set `row_limit`, even if its description gives another default. If results are truncated or a search runs too long, aggregate more or shorten the time range: `splunk_submit_query`, which the description suggests for that, isn't available to you.
 4. Stop when you can support a verdict, usually within 5-15 tool calls. If the tools can't answer it, say inconclusive and what a person should check.
 
