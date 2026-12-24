@@ -24,12 +24,19 @@
 # Proxmox nodes: pvedaemon's workers (comm "pvedaemon worke", truncated at 15) read
 # /etc/pam.d/* to authenticate API and web logins (about 40 alerts a week on one
 # node). Only those workers, and only /etc/pam.d/, are exempt.
+# coding-box: systemd-tmpfiles-clean.timer runs `systemd-tmpfiles --clean` once a day,
+# which reads /etc/shadow and /etc/pam.d/sshd because Arch's tmpfiles.d (arch.conf,
+# openssh.conf) lists them (76 alerts, 2 a day, 2026-11-16 to 12-23). Only that command,
+# started by systemd, on those two files is exempt; the `--create` runs of package
+# upgrades (8 alerts) and any other file still alert.
 - rule: Read sensitive file untrusted
   condition: >-
     and not ((container.image.repository = postgres and proc.name = pg_isready) or
     proc.name startswith systemd-sysuser or
     (proc.name = pkexec and proc.cmdline contains /usr/lib/update-notifier/) or
-    (proc.name = "pvedaemon worke" and fd.name startswith /etc/pam.d/))
+    (proc.name = "pvedaemon worke" and fd.name startswith /etc/pam.d/) or
+    (proc.exepath = /usr/bin/systemd-tmpfiles and proc.pname = systemd and proc.args = "--clean" and
+    fd.name in (/etc/shadow, /etc/pam.d/sshd)))
   override:
     condition: append
 
