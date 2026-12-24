@@ -263,6 +263,19 @@
       "enabled": false
     },
     {
+      "description": "Actions in the workflows that hold production credentials (Terraform and Packer), or that run on the same persistent runner as them (Falco rules), move in a pull request of their own, which a person merges. The same action in the other workflows, which hold no credentials and run on GitHub's machines, then comes separately and the triage agent may merge it (.factory/risk.md). TF_VERSION and PACKER_VERSION are not actions and are not affected.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/terraform-apply.yml",
+        ".github/workflows/terraform-validate-and-plan.yml",
+        ".github/workflows/proxmox-packer-builder.yml",
+        ".github/workflows/falco-rules.yml"
+      ],
+      "groupName": "actions in production workflows"
+    },
+    {
       "description": "Chainguard rebuilds its latest images about daily, so each digest would otherwise open a new PR right after the last one merges. Check them weekly, Mondays before 06:00 UTC, and leave an open branch alone until the next Monday (updateNotScheduled): a branch that takes each day's digest is never three days old, so the triage agent never merges it.",
       "matchPackageNames": [
         "cgr.dev/chainguard/**"

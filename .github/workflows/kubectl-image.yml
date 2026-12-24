@@ -1,0 +1,38 @@
+# Check a kubectl image version before it merges (the gateway's sign-in sidecar in
+# infrastructure_tooling/toolhive_mcp and the art-validation CronJob). See
+# infrastructure_tooling/toolhive_mcp/test-kubectl-image.sh for what it does and does not prove.
+# No secrets. GitHub-hosted runner: the ARC runners for this repo cannot run containers.
+name: kubectl image
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - infrastructure_tooling/toolhive_mcp/values.yaml
+      - infrastructure_tooling/toolhive_mcp/templates/gateway/vmcp.yaml
+      - infrastructure_tooling/toolhive_mcp/test-kubectl-image.sh
+      - infrastructure_tooling/art_validation/k8s/cronjob.yaml
+      - .github/workflows/kubectl-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubectl-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Start the kubectl sidecar and shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the pinned image and test it
+        run: infrastructure_tooling/toolhive_mcp/test-kubectl-image.sh

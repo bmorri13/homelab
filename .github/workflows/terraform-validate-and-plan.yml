@@ -1,16 +1,22 @@
 name: Terraform Validate and Plan
 
+# The two Terraform workflows are in the paths too: a new Terraform version or action is
+# then tried on the pull request (validate), and planned with on main after the merge.
 on:
   pull_request:
     branches:
       - main
     paths:
       - 'infrastructure_tooling/proxmox/terraform/**'
+      - '.github/workflows/terraform-validate-and-plan.yml'
+      - '.github/workflows/terraform-apply.yml'
   push:
     branches:
       - main
     paths:
       - 'infrastructure_tooling/proxmox/terraform/**'
+      - '.github/workflows/terraform-validate-and-plan.yml'
+      - '.github/workflows/terraform-apply.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,6 +41,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The plan here is what vouches for the version terraform-apply.yml runs.
+      - name: Both workflows pin the same Terraform
+        run: |
+          pins="$(grep -hoE '^  TF_VERSION: "[^"]+"' .github/workflows/terraform-apply.yml .github/workflows/terraform-validate-and-plan.yml)"
+          echo "$pins"
+          [ "$(printf '%s\n' "$pins" | wc -l)" -eq 2 ] && [ "$(printf '%s\n' "$pins" | sort -u | wc -l)" -eq 1 ]
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
