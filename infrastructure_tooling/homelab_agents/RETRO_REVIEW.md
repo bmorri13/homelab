@@ -49,12 +49,28 @@ Background: every run of the homelab agents ends with a retro that suggests chan
 |---|---|---|
 | `runbooks/<name>.md` | `image/app/runbooks/<name>.md`. Runbooks are short: add a line or fix one, do not restructure | The runbook still reads straight through; a skill it names is in that agent's list in `image/app/config.py` |
 | `prompts/sec.md`, `prompts/ops.md` | `image/app/prompts/`. The prompt is in every triage: add only what every item needs, and prefer the runbook when one kind of item needs it | Same |
-| `detection:<title>` | `monitoring_stack/splunk/apps/85_detections/build_detections.py`, then `python3 build_detections.py` and commit both files | The generator runs clean; the diff of `savedsearches.conf` touches only that detection. Say in the pull request that the app is deployed to Splunk by hand |
+| `detection:HL - <title>` | `monitoring_stack/splunk/apps/85_detections/build_detections.py`, then `python3 build_detections.py` and commit both files | The generator runs clean; the diff of `savedsearches.conf` touches only that detection. Say in the pull request that the app is deployed to Splunk by hand |
+| `detection:Falco - <alert> (<rule>)` | An exception for that rule, where the rule lives (see [Falco rules](#falco-rules)) | `monitoring_stack/falco/validate-rules.sh` exits 0. Say in the pull request what has to be deployed by hand |
 | `queue` | `image/app/queues.py` | `uv run --with-requirements requirements.in python tests/test_offline.py` from `image/` prints `all ok` |
 | `skill:<name>` | Which skills an agent has: `image/app/config.py` and `image/select_skills.py`; when to use one: the prompt and the runbooks that name it. Removing an unused skill is fine; adding one from the Splunk skills checkout needs the owner's review of the skill text, so say so | The offline test |
 | `tool:<name>`, `runner`, anything about permissions | No pull request. Summary only | |
 
 All paths are under `infrastructure_tooling/`; the agents' files are under `infrastructure_tooling/homelab_agents/`.
+
+### Falco rules
+
+Follow [Adding a rule or an exception](../monitoring_stack/falco/README.md#adding-a-rule-or-an-exception) in the Falco README. Where the exception goes depends on where the rule comes from:
+
+| Rule | Exception goes in | After merging, by hand |
+|---|---|---|
+| `AI agent ...` and the other homelab rules | the rule's own condition in `monitoring_stack/falco/rules.d/30-ai-agents.yaml` or `40-host.yaml`, or a macro it already uses | `install.sh` on the Falco hosts; restart the Falco DaemonSet on k3s-01 |
+| An upstream rule (stable, incubating or sandbox) | a condition append in `monitoring_stack/falco/rules.d/80-upstream-exceptions.yaml`; never the vendored `10-` and `11-` files | the same |
+| A Kubernetes audit rule (`K8s ...`, `Attach/Exec Pod`, ...) | `falco-k8saudit.customRules` in `falco_k3s/values.yaml` | nothing: Argo CD syncs it and the pod restarts |
+
+- Only add an exception or correct a condition that is wrong for every actor. Turning a rule off, lowering its priority or adding it to `falco_trial_rules` goes in the summary for the owner.
+- The homelab agents run in `toolhive-clients` and Falco watches them too. A finding that would exempt their own pods or processes is summary only: the agents don't get to quiet the rules that watch them.
+- Put the evidence in a comment beside the exception, and update the rule's row in the Falco README if it has one.
+- `validate-rules.sh` unpacks a Falco release into a temporary directory. If `/tmp` is full, set `TMPDIR` to a directory on disk.
 
 ## Before each commit
 
