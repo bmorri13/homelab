@@ -597,7 +597,7 @@ auth:
   # Sidecar in the vMCP pod that exposes the API server's JWKS on localhost
   # (see templates/gateway/oidcconfig.yaml for why it exists).
   jwksProxy:
-    image: registry.k8s.io/kubectl:v1.36.6@sha256:0650805141538d13ccbb6bb9e0dd647bc415bc002898357970211c4d47224396
+    image: registry.k8s.io/kubectl:v1.36.8@sha256:77966e0fd3e051675279e947dd669df39ed9875f46ca4a0320a99e0d20c5f7e3
     port: 8001
     resources:
       requests:
