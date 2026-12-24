@@ -130,6 +130,11 @@ infrastructure_tooling/toolhive_mcp/mint-client-token.sh agent-sec 1h
 Adding a tool for an agent means adding its aggregated name to that agent's
 list. Revoking works as for clients: remove the agent from `auth.agents`.
 
+The dependency-update agent (`software-factory`, see
+[`../software_factory`](../software_factory/README.md)) is an agent too, with one
+tool. Its ServiceAccount lives in its own namespace (`namespace` on its entry), so
+this chart does not create it.
+
 ## Connecting coding agents
 
 All examples assume `TOOLHIVE_MCP_TOKEN` is set in the environment the agent

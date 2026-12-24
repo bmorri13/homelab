@@ -1,5 +1,5 @@
-# Nothing reaches the pods. They reach DNS, HTTPS on the internet, and the Kubernetes
-# API (to read Argo CD Applications).
+# Nothing reaches the pods. They reach DNS, HTTPS on the internet, the Kubernetes API
+# (to read Argo CD Applications), and what the after-merge probes ask (networkPolicy.probes).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -39,6 +39,17 @@ spec:
               kubernetes.io/metadata.name: {{ .Values.traces.namespace }}
       ports:
         - {protocol: TCP, port: {{ .Values.traces.port }}}
+    {{- end }}
+    {{- range .Values.networkPolicy.probes }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .podLabels | nindent 14 }}
+      ports:
+        {{- toYaml .ports | nindent 8 }}
     {{- end }}
     - to:
         - ipBlock:

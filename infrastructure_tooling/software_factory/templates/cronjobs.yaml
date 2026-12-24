@@ -28,7 +28,8 @@ spec:
           labels:
             {{- include "software-factory.labels" $ | nindent 12 }}
         spec:
-          # Its only API permission is reading Argo CD Applications (templates/rbac.yaml).
+          # Its only API permissions are reading Argo CD Applications and listing Jobs
+          # (templates/rbac.yaml).
           serviceAccountName: software-factory
           automountServiceAccountToken: true
           restartPolicy: Never
@@ -64,6 +65,10 @@ spec:
                     secretKeyRef: {name: software-factory-claude, key: token}
                 - name: FACTORY_ARGOCD_NAMESPACE
                   value: {{ $.Values.argocd.namespace | quote }}
+                - name: FACTORY_GATEWAY_URL
+                  value: {{ $.Values.gateway.url | quote }}
+                - name: FACTORY_GATEWAY_TOKEN_FILE
+                  value: /var/run/secrets/software-factory/gateway/token
                 {{- if $.Values.traces.endpoint }}
                 - name: OTEL_EXPORTER_OTLP_ENDPOINT
                   value: {{ $.Values.traces.endpoint | quote }}
@@ -99,12 +104,23 @@ spec:
                 - {name: home, mountPath: /home/agent}
                 - {name: tmp, mountPath: /tmp}
                 - {name: github-app, mountPath: /var/run/secrets/software-factory/github-app, readOnly: true}
+                - {name: gateway-token, mountPath: /var/run/secrets/software-factory/gateway, readOnly: true}
           volumes:
             - name: home
               emptyDir: {sizeLimit: 512Mi}
             # The repository copy for the run is unpacked here.
             - name: tmp
               emptyDir: {sizeLimit: 1Gi}
+            # Bound to this pod and rotated by the kubelet. The gateway accepts it, the
+            # Kubernetes API does not (another audience).
+            - name: gateway-token
+              projected:
+                defaultMode: 0440
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      audience: {{ $.Values.gateway.audience }}
+                      expirationSeconds: {{ $.Values.gateway.tokenSeconds }}
             - name: github-app
               secret:
                 secretName: software-factory-github-app

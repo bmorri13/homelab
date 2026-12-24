@@ -664,7 +664,15 @@ auth:
         - cribl_cribl_getSources
         - cribl_cribl_getDestinations
         - cribl_cribl_getPipelines
-  # The agents run as CronJobs in clientNamespace (infrastructure_tooling/homelab_agents)
+    # The dependency-update agent (infrastructure_tooling/software_factory): after it
+    # merges an update it asks Splunk whether data still arrives. One tool, and only
+    # its own fixed searches use it: the model in that agent has no gateway tools.
+    # `namespace`: the ServiceAccount lives there and that chart creates it.
+    software-factory:
+      namespace: software-factory
+      tools:
+        - splunk-agent_splunk_run_query
+  # The other agents run as CronJobs in clientNamespace (infrastructure_tooling/homelab_agents)
   # under these ServiceAccounts, with kubelet-projected tokens; nothing mints tokens for them.
 
 # ---------------------------------------------------------------------------
@@ -780,6 +788,15 @@ networkPolicy:
   # homelab agents' CronJobs.
   agentPods:
     app.kubernetes.io/name: homelab-agents
+  # The dependency-update agent's pods (infrastructure_tooling/software_factory), in
+  # their own namespace. After a merge they ask the vMCP for a Splunk search, and the
+  # docs server (its proxy, port 8080, no credentials behind it) whether it answers.
+  # The other proxies, which hold credentials, stay closed to them.
+  probePods:
+    namespace: software-factory
+    podLabels:
+      app.kubernetes.io/name: software-factory
+    docsServer: toolhive-docs
   # The vMCP and proxy runners talk to the API server (JWKS, MCPGroup
   # discovery). After kube-proxy DNAT the ClusterIP 10.43.0.1:443 becomes the
   # node's own address on 6443, so that is what egress has to allow.

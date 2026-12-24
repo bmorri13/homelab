@@ -51,6 +51,16 @@ argocd:
 cronjobNamespaces:
   - toolhive-clients
 
+# Probes (a rule's `After merge: probe ...`): one question to the component itself, before
+# the agent merges and again after the rollout. The Splunk one asks through the MCP
+# gateway, as this pod's ServiceAccount; the gateway allows it that single tool
+# (../toolhive_mcp/values.yaml, auth.agents.software-factory).
+gateway:
+  url: http://vmcp-homelab.toolhive-mcp.svc.cluster.local:4483/mcp
+  audience: https://mcp.bmosan.com
+  # The kubelet's minimum is 600. It covers a whole run (activeDeadlineSeconds).
+  tokenSeconds: 1800
+
 resources:
   requests:
     cpu: 50m
@@ -65,6 +75,20 @@ networkPolicy:
       - 192.168.4.98/32
       - 10.43.0.1/32
     ports: [6443, 443]
+  # What the probes may reach. Pod ports: policies match pods, not Service ports.
+  probes:
+    - namespace: adguard
+      podLabels: {app.kubernetes.io/name: adguard}
+      ports: [{protocol: UDP, port: 5353}, {protocol: TCP, port: 5353}]
+    - namespace: authentik
+      podLabels: {app.kubernetes.io/name: authentik, app.kubernetes.io/component: server}
+      ports: [{protocol: TCP, port: 9000}]
+    - namespace: toolhive-mcp
+      podLabels: {app: virtualmcpserver}
+      ports: [{protocol: TCP, port: 4483}]
+    - namespace: toolhive-mcp
+      podLabels: {app: mcpserver, toolhive-name: toolhive-docs}
+      ports: [{protocol: TCP, port: 8080}]
   # Otherwise the pods talk only to HTTPS on the internet: GitHub and the Anthropic API.
   # Private ranges are excluded so they can't reach the LAN, the tailnet or other pods.
   internetExcept:
