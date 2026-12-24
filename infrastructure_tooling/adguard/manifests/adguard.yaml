@@ -54,7 +54,7 @@ spec:
             - {name: work, mountPath: /work}
       containers:
         - name: adguard
-          image: docker.io/adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2
+          image: docker.io/adguard/adguardhome:v1.0.3@sha256:3b4649c9b1488ba0f4aca57c9a054bf70af1d712d34accd061c7d6fb7e450eb5
           args: [--no-check-update, -c, /opt/adguardhome/conf/AdGuardHome.yaml, -w, /opt/adguardhome/work/agh]
           ports:
             - {name: dns-udp, containerPort: 5353, protocol: UDP}
