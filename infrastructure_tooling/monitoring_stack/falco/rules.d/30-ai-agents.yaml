@@ -400,10 +400,18 @@
 # approves a permission; those count only when written by something other than
 # claude itself. Codex writes config.toml when the owner trusts a project or picks a
 # model, and that is matched: it is rare and done by hand.
+# Claude Code refreshes its copy of the claude-plugins-official marketplace through a
+# .staging directory, which holds an .mcp.json for each external plugin on offer (28
+# writes on coding-box, 2026-11-19 to 12-18, all by claude). Nothing runs from there:
+# an installed plugin is copied to ~/.claude/plugins/cache and loaded from that copy,
+# whose .mcp.json is still matched, as is any .mcp.json another process writes.
 - macro: ai_agent_config_path
   condition: >-
     (fd.name endswith "/.claude/settings.json" or fd.name contains "/.claude/hooks/" or
-     fd.name endswith "/.mcp.json" or fd.name startswith /etc/claude-code/ or
+     (fd.name endswith "/.mcp.json" and
+      not (proc.name = claude and
+       fd.name contains "/.claude/plugins/marketplaces/claude-plugins-official.staging/external_plugins/")) or
+     fd.name startswith /etc/claude-code/ or
      ((fd.name endswith "/.claude.json" or fd.name endswith "/.claude/settings.local.json") and
       not proc.name = claude) or
      fd.name endswith "/.codex/config.toml" or fd.name endswith "/.codex/hooks.json" or
