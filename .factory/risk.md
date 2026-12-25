@@ -91,6 +91,6 @@ Where a package's release notes are, for packages Renovate cannot trace to a rep
 | `ghcr.io/sirkirby/unifi-network-mcp` | `sirkirby/unifi-mcp` |
 | `cribl/cribl` | `https://docs.cribl.io/stream/release-notes/release-v{compact}.md` |
 | `docker.io/library/postgres` | `https://www.postgresql.org/docs/release/{version}/` |
-| `ghcr.io/goauthentik/server` | `https://github.com/goauthentik/authentik/releases/tag/version/{version}` |
+| `ghcr.io/goauthentik/server` | `goauthentik/authentik, https://docs.goauthentik.io/releases/{minor}` |
 | `registry.k8s.io/kubectl` | `kubernetes/kubernetes` |
 | `otel/opentelemetry-collector-contrib` | `open-telemetry/opentelemetry-collector-contrib` |
