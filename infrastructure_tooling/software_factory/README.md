@@ -4,7 +4,7 @@ The dependency-update triage agent, run as a CronJob. Its code and documentation
 
 Every run, for each repository in `values.yaml`:
 
-1. Checks the updates merged since the last run, by it or by a person: the workflow runs on the merge commit, and whether each Argo CD app the update deploys picked it up and is Synced and Healthy. It writes the result into the pull request's note and opens a revert if that failed. It never merges the revert.
+1. Checks the updates merged since the last run, by it or by a person: the workflow runs on the merge commit, and whether each Argo CD app the update deploys picked it up and is Synced and Healthy. It writes the result into the pull request's note and opens a revert if that failed. It merges that revert itself, once, only where the rule says `rollback` and only for an update it merged, and then checks that the previous version came back.
 2. Triages the open Renovate and Dependabot pull requests against that repository's `.factory/risk.md` and posts one note on each.
 3. Merges only what a rule in that risk file marks `merge`, and only when every check in code passes.
 
@@ -26,7 +26,7 @@ The pod may `get` Argo CD Applications and `list` Jobs in `toolhive-clients`, an
 
 Two Splunk searches (app `85_homelab_ops`, at :25 and :55) post to Slack:
 
-- *Software factory - after-merge check failed*: a merged update did not pass its check. The card names what failed and links the revert, which waits for a person. One card per pull request.
+- *Software factory - after-merge check failed*: a merged update did not pass its check. The card names what failed and links the revert. The revert waits for a person, unless the rule in `.factory/risk.md` says `rollback`: then the agent has merged it, and a second card says whether the previous version came back. One card per pull request for each of the two.
 - *Software factory - not running or failing*: no run has finished for 90 minutes (three in a row), or every model call in the last 3 hours failed.
 
 ## Install
