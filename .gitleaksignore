@@ -1,0 +1,4 @@
+# Findings checked by hand that are not credentials, one gitleaks fingerprint per line.
+
+# The sample encryption key from Elastic's own .env example.
+85e156ce2c3ea51b48ce86bf67738f40b3abdf51:infrastructure_tooling/monitoring_stack/elastic/.env-example:generic-api-key:41
