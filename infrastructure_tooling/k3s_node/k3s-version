@@ -4,4 +4,4 @@
 # the Dependency Dashboard; it can't set K3S_SHA256, so push that to its PR branch.
 # Minor upgrades are by hand: see "Upgrading k3s" in README.md.
 K3S_VERSION=v1.36.8+k3s1
-K3S_SHA256=66ceb8e67edfa547195135d74783bfadc2ecc04a91059e90ae5f70a3dbc98c15
+K3S_SHA256=6f549a6b19f92a3626de9490ac63ae5286504e42de05aca58de85a7d95ac0ae8
