@@ -266,6 +266,13 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "k3s: look at patch releases separately from minors. Otherwise Renovate looks only at the newest release across both, the next rule drops it once a newer minor is out, and no patch of the running minor is offered (1.36.7 and 1.36.8 were missed that way).",
+      "matchPackageNames": [
+        "k3s-io/k3s"
+      ],
+      "separateMinorPatch": true
+    },
+    {
       "description": "k3s moves one minor at a time by hand with upgrade-k3s.sh (see k3s_node/README.md), and other pins (kubectl) are capped to the running minor. Only patch releases of the running minor are offered.",
       "matchPackageNames": [
         "k3s-io/k3s"
