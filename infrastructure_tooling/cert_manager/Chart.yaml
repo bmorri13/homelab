@@ -1,0 +1,9 @@
+apiVersion: v2
+name: cert-manager-homelab
+description: cert-manager on k3s-01 - issues the Let's Encrypt certificates for every *.bmosan.com ingress
+type: application
+version: 0.1.0
+dependencies:
+  - name: cert-manager
+    version: v1.21.3
+    repository: https://charts.jetstack.io

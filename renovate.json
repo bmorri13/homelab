@@ -235,7 +235,7 @@
       "enabled": false
     },
     {
-      "description": "Upstream charts pinned in Argo CD Applications (cert-manager, External Secrets, Vault). There is no app-of-apps, so merging a bump does nothing until the application.yaml is applied (and synced, for ESO and Vault): read the upgrade notes at the top of each file first. Majors wait for Dependency Dashboard approval.",
+      "description": "Upstream charts pinned in Argo CD Applications (External Secrets, Vault). There is no app-of-apps, so merging a bump does nothing until the application.yaml is applied (and synced, for ESO and Vault): read the upgrade notes at the top of each file first. Majors wait for Dependency Dashboard approval.",
       "matchManagers": [
         "argocd"
       ],
@@ -245,14 +245,28 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "cert-manager upgrades one minor version at a time (see cert_manager/application.yaml), so each minor gets its own PR instead of one jumping straight to the newest.",
+      "description": "cert-manager upgrades one minor version at a time (see cert_manager/application.yaml), so each minor gets its own PR instead of one jumping straight to the newest. separateMinorPatch keeps patches of the running minor coming beside them: the triage agent may merge a patch, and a minor waits for a person (.factory/risk.md).",
       "matchManagers": [
-        "argocd"
+        "helmv3"
       ],
       "matchPackageNames": [
         "cert-manager"
       ],
+      "separateMinorPatch": true,
       "separateMultipleMinor": true
+    },
+    {
+      "description": "A cert-manager major waits for Dependency Dashboard approval.",
+      "matchManagers": [
+        "helmv3"
+      ],
+      "matchPackageNames": [
+        "cert-manager"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
     },
     {
       "description": "Host pins with a hard-coded SHA-256 beside the version (OTel host agent, Falco's Arch tarball, Falco's vendored upstream rules, kube-bench, k3s). Renovate can only change the version, and the installers fail closed on a hash mismatch, so a PR on its own can't be merged. Approve it on the Dependency Dashboard when you are ready to upgrade, then push the new hash to the PR branch before merging: the steps are next to each pin.",

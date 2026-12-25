@@ -1,0 +1,40 @@
+# Upgrade cert-manager on a throwaway k3s before it merges, and go back. See
+# infrastructure_tooling/cert_manager/test-upgrade.sh for what it does and does not prove.
+# No secrets. GitHub-hosted runner: the ARC runners for this repo cannot run containers.
+name: cert-manager upgrade
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - infrastructure_tooling/cert_manager/Chart.yaml
+      - infrastructure_tooling/cert_manager/Chart.lock
+      - infrastructure_tooling/cert_manager/charts/**
+      - infrastructure_tooling/cert_manager/values.yaml
+      - infrastructure_tooling/cert_manager/test-upgrade.sh
+      - .github/scripts/throwaway-k3s.sh
+      - .github/workflows/cert-manager-upgrade.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cert-manager-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Upgrade and go back
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Upgrade on a throwaway k3s and go back
+        run: infrastructure_tooling/cert_manager/test-upgrade.sh
