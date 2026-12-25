@@ -1,16 +1,17 @@
-# cert-manager on k3s-01: the upstream chart. Issues the Let's Encrypt
-# certificates for every *.bmosan.com ingress through the bmosan-cert
+# cert-manager on k3s-01: the upstream chart, vendored in charts/. Issues the Let's
+# Encrypt certificates for every *.bmosan.com ingress through the bmosan-cert
 # ClusterIssuer (Cloudflare DNS-01), defined in
 # ../eso_external_secrets_helm/templates/cluster-issuer.yaml.
 #
-# Created in the Argo CD UI originally; committed so the version is on record.
-# There is no app-of-apps, so a change here does nothing until it is applied:
+# Argo CD syncs this directory, so a merged chart bump deploys by itself. This file is
+# applied by hand, once, and again when it changes:
 #   kubectl apply -f infrastructure_tooling/cert_manager/application.yaml
+# The app's name is also the Helm release name: renaming it would replace every object.
 #
-# Upgrading: one minor version at a time (cert-manager's guidance), on the latest
-# patch, after reading docs/releases/upgrading/upgrading-<from>-<to>.md in
-# cert-manager/website and checking the release supports the cluster's
-# Kubernetes version. 1.21 supports Kubernetes 1.33 to 1.36.
+# Upgrading: patches are tested by test-upgrade.sh on the pull request. A minor goes one
+# at a time (cert-manager's guidance), from the latest patch, after reading
+# docs/releases/upgrading/upgrading-<from>-<to>.md in cert-manager/website and checking
+# that the release supports the cluster's Kubernetes version. 1.21 supports 1.33 to 1.36.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -19,13 +20,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://charts.jetstack.io
-    chart: cert-manager
-    targetRevision: v1.21.3
-    helm:
-      parameters:
-        - name: crds.enabled
-          value: "true"
+    repoURL: https://github.com/bmorri13/homelab.git
+    targetRevision: HEAD
+    path: infrastructure_tooling/cert_manager
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager

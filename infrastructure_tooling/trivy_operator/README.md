@@ -19,6 +19,10 @@ Renovate keeps versions current but never says which CVEs are running; guardrail
 - Node checks (`infraAssessmentScannerEnabled`) and compliance reports are off: they need a privileged node collector, and `../kube_bench` runs the CIS k3s benchmark on the host instead.
 - The report CRDs were applied with `kubectl apply --server-side` before the first sync, so the collector's report reader never starts against missing types. Argo CD owns them now (`ServerSideApply`).
 
+## Updates
+
+The `Trivy Operator upgrade` workflow runs `test-upgrade.sh` on every pull request that changes the chart or the Trivy version: on a throwaway k3s it upgrades from main's version, scans a workload, checks the report fields the Splunk alerts read, then goes back and scans again. Patches and minors that pass are merged by the software-factory agent, and rolled back by it if the app does not come up (`.factory/risk.md`). A major waits for a person.
+
 ## Into Splunk
 
 The k3s OTel collector (`../otel_collector_k3s`, receiver `k8s_objects/trivy`, read-only ClusterRole on these report types) copies every report every 12 hours to Cribl, which sends it to `index=security` as `sourcetype=trivy:<kind>` (`trivy:vulnerabilityreport`, `trivy:exposedsecretreport`, ...). `monitoring_stack/splunk/apps/85_k8s_posture` parses the JSON. Alerts in `85_homelab_ops`, posted to Slack:
