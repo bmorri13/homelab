@@ -5,7 +5,7 @@ Argo CD itself, as it runs in the `argocd` namespace on k3s-01: the upstream non
 - `argocd-cm` and `argocd-rbac-cm` are left out. The `argocd-config` app owns them (`../argocd_config`).
 - `argocd-server` is a NodePort Service on 30447 (HTTP) and 31836 (HTTPS). There is no ingress.
 
-Argo CD doesn't manage itself here: a bad sync of its own Deployments would leave nothing to fix it. Changes are applied by hand, so merging a change to this directory does nothing until it is applied. Renovate is off for it for the same reason (`renovate.json`).
+Argo CD doesn't manage itself here: a bad sync of its own Deployments would leave nothing to fix it. Changes are applied by hand, so merging a change to this directory does nothing until it is applied. Renovate opens pull requests for patch releases of the running minor only, three days after the release (`renovate.json`): merge one, then apply it as below. Minor and major upgrades are started by hand.
 
 ## Applying a change
 

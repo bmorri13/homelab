@@ -142,9 +142,23 @@
       "enabled": false
     },
     {
-      "description": "Argo CD itself (infrastructure_tooling/argocd) is applied by hand, so merging a bump changes nothing until someone applies it, and each release only supports certain Kubernetes versions. Upgrade by hand: see infrastructure_tooling/argocd/README.md.",
+      "description": "Argo CD itself (infrastructure_tooling/argocd): patch releases of the running minor get a pull request, so upstream's security fixes are not missed. It is applied by hand, so merging a bump changes nothing until someone applies it: see infrastructure_tooling/argocd/README.md. separateMinorPatch is needed because Renovate otherwise looks only at the newest release across minors and patches: once a newer minor is out, the next rule would drop that and no patch would be offered.",
       "matchFileNames": [
         "infrastructure_tooling/argocd/**"
+      ],
+      "separateMinorPatch": true,
+      "prBodyNotes": [
+        "**Merging this does not upgrade Argo CD.** Apply it by hand after the merge: see [infrastructure_tooling/argocd/README.md](https://github.com/bmorri13/homelab/blob/main/infrastructure_tooling/argocd/README.md)."
+      ]
+    },
+    {
+      "description": "Argo CD minors and majors stay off: each one only supports certain Kubernetes versions and has its own upgrade notes. Upgrade by hand: see infrastructure_tooling/argocd/README.md.",
+      "matchFileNames": [
+        "infrastructure_tooling/argocd/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
       ],
       "enabled": false
     },
