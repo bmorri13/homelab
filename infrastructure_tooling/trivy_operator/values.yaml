@@ -36,7 +36,7 @@ trivy-operator:
     image:
       registry: mirror.gcr.io
       repository: aquasec/trivy
-      tag: 0.76.2
+      tag: 0.77.0
     # Only what is worth acting on; also keeps each report small enough for one
     # Splunk event.
     severity: HIGH,CRITICAL
