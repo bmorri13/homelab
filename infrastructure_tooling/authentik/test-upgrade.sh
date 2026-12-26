@@ -110,9 +110,10 @@ importer = Importer.from_string(json.dumps({'version': 1, 'metadata': {'name': '
 assert importer.apply(), 'the blueprint with the test user was refused'
 Group.objects.get(name='authentik Admins').users.add(User.objects.get(username='$USERNAME'))
 print('CI:made')")" == made ]] || { tail -n 20 "$work/ak.err"; die "could not make the signing keypair and the test user"; }
-  # splunk.yaml needed the keypair: apply it again now, not within the hour
-  kubectl -n $ns rollout restart deployment/authentik-worker
-  kubectl -n $ns rollout status deployment/authentik-worker --timeout=600s
+  # splunk.yaml was applied before there was a keypair, and Authentik applies a blueprint
+  # again only when its file changes. README.md, "What a rebuild without a dump costs".
+  kubectl -n $ns exec deployment/authentik-worker -- ak apply_blueprint mounted/cm-authentik-homelab-blueprints/splunk.yaml >"$work/apply.out" 2>&1 ||
+    { tail -n 20 "$work/apply.out"; die "splunk.yaml does not apply a second time"; }
 }
 
 start_k3s
