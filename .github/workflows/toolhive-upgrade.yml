@@ -1,0 +1,39 @@
+# Upgrade ToolHive on a throwaway k3s before it merges, and go back. See
+# infrastructure_tooling/toolhive_operator/test-upgrade.sh for what it does and does not prove.
+# No secrets. GitHub-hosted runner: the ARC runners for this repo cannot run containers.
+name: ToolHive upgrade
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - infrastructure_tooling/toolhive_crds/**
+      - infrastructure_tooling/toolhive_operator/**
+      - infrastructure_tooling/toolhive_mcp/values.yaml
+      - infrastructure_tooling/toolhive_mcp/templates/**
+      - .github/scripts/throwaway-k3s.sh
+      - .github/workflows/toolhive-upgrade.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolhive-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Upgrade and go back
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Upgrade on a throwaway k3s and go back
+        run: infrastructure_tooling/toolhive_operator/test-upgrade.sh
