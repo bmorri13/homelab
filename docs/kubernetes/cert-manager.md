@@ -27,3 +27,10 @@ bmosan-cert   True    46h
 ```bash
 kubectl get certificate --all-namespaces
 ```
+
+## Renewals
+cert-manager renews each 90-day certificate 30 days before it expires. The Splunk alert *Kubernetes - certificate not renewed* ([`savedsearches.conf`](../../infrastructure_tooling/monitoring_stack/splunk/apps/85_homelab_ops/default/savedsearches.conf)) posts to Slack when one is 6 hours late, has 7 days or less left, or has not been ready for an hour. To see why a renewal failed:
+```bash
+kubectl get certificates,certificaterequests,orders,challenges --all-namespaces
+kubectl -n <namespace> describe certificate <name>
+```

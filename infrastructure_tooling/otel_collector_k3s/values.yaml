@@ -39,12 +39,17 @@ opentelemetry-collector:
       disableLeaderElection: true   # one node, one collector: nothing to elect
 
   # Read-only access to Trivy Operator's reports (infrastructure_tooling/trivy_operator),
-  # for the k8s_objects/trivy receiver below.
+  # for the k8s_objects/trivy receiver below, and to cert-manager's Certificate objects
+  # (names, dates and conditions; the keys are in Secrets, which stay unreadable), for
+  # k8s_objects/certificates.
   clusterRole:
     rules:
       - apiGroups: [aquasecurity.github.io]
         resources: [vulnerabilityreports, configauditreports, exposedsecretreports, rbacassessmentreports, clusterrbacassessmentreports]
         verbs: [get, list, watch]
+      - apiGroups: [cert-manager.io]
+        resources: [certificates]
+        verbs: [get, list]
 
   extraEnvs:
     - name: CRIBL_HEC_TOKEN
@@ -141,6 +146,16 @@ opentelemetry-collector:
           - {name: configauditreports, group: aquasecurity.github.io, mode: pull, interval: 12h}
           - {name: rbacassessmentreports, group: aquasecurity.github.io, mode: pull, interval: 12h}
           - {name: clusterrbacassessmentreports, group: aquasecurity.github.io, mode: pull, interval: 12h}
+      # cert-manager's Certificate objects, a copy of each every 15 minutes: expiry,
+      # planned renewal time, conditions and the last failure. Splunk's "Kubernetes -
+      # certificate not renewed" alert reads them. Events alone can't show a renewal
+      # that never started. A receiver of its own with error_mode ignore, so a missing
+      # CRD (cert-manager not installed yet) can't stop the collector from starting; it
+      # is only looked up at start, so restart the collector after installing it.
+      k8s_objects/certificates:
+        error_mode: ignore
+        objects:
+          - {name: certificates, group: cert-manager.io, mode: pull, interval: 15m}
       # Kubelet usage metrics (OTel k8s.* names): node, pod and container CPU, memory
       # working set, filesystem and network, from the kubelet's stats summary.
       # The *_limit_utilization metrics are left off: they make the receiver call the
@@ -192,6 +207,14 @@ opentelemetry-collector:
               - set(attributes["com.splunk.index"], "security")
               - set(attributes["com.splunk.sourcetype"], Concat(["trivy", ConvertCase(body["kind"], "lower")], ":"))
               - set(attributes["com.splunk.source"], "trivy-operator")
+      transform/certificates:
+        log_statements:
+          - context: log
+            statements:
+              - delete_key(body["metadata"], "managedFields")
+              - set(attributes["com.splunk.index"], "k8s")
+              - set(attributes["com.splunk.sourcetype"], "certmanager:certificate")
+              - set(attributes["com.splunk.source"], "cert-manager")
     exporters:
       splunk_hec:
         token: ${env:CRIBL_HEC_TOKEN}
@@ -237,6 +260,10 @@ opentelemetry-collector:
         logs/trivy:
           receivers: [k8s_objects/trivy]
           processors: [memory_limiter, resource/host, transform/trivy, batch]
+          exporters: [splunk_hec]
+        logs/certificates:
+          receivers: [k8s_objects/certificates]
+          processors: [memory_limiter, resource/host, transform/certificates, batch]
           exporters: [splunk_hec]
         metrics:
           receivers: [kubeletstats, k8s_cluster]
