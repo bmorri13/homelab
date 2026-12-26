@@ -25,8 +25,13 @@ export USERNAME=ci-user PASSWORD
 PASSWORD="$(openssl rand -hex 16)"
 
 on_failure() {
-  kubectl -n $ns logs deployment/authentik-server --tail=30 | cut -c1-600 || true
-  kubectl -n $ns logs deployment/authentik-worker --tail=30 | cut -c1-600 || true
+  local d
+  kubectl -n $ns get pods -o json | jq -c '.items[] | {pod: .metadata.name, last: [.status.containerStatuses[]? | .lastState]}' || true
+  for d in server worker; do
+    echo "--- authentik-$d, the run before and this one"
+    { kubectl -n $ns logs deployment/authentik-$d --previous 2>/dev/null; kubectl -n $ns logs deployment/authentik-$d; } |
+      grep -vE '/-/health/|"level": ?"(info|debug)"' | cut -c1-700 | tail -n 60 || true
+  done
   kubectl -n $ns logs statefulset/authentik-postgres --tail=20 || true
 }
 
