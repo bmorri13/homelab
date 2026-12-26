@@ -127,6 +127,11 @@ authentik:
     log_level: info
     error_reporting:
       enabled: false
+    # Without an address Authentik does not start (since 2026.8). It copies this one into an
+    # empty database on the first start and ignores it afterwards: change it later in the
+    # admin interface (System > Settings) as well.
+    web:
+      base_url: https://auth.bmosan.com
     postgresql:
       host: authentik-postgres
       name: authentik

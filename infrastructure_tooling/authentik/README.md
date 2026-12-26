@@ -11,7 +11,7 @@ This chart deploys Authentik and the routes for both apps.
 
 ## What's here
 
-- **Upstream chart** `authentik` 2026.8.5, image pinned by digest. One server and one worker, run as non-root under the `restricted` Pod Security level.
+- **Upstream chart** `authentik`, version in `Chart.yaml`, image pinned by digest. One server and one worker, run as non-root under the `restricted` Pod Security level.
 - **PostgreSQL** (`templates/postgres.yaml`): the official image, one replica, 5 Gi on local-path. A NetworkPolicy lets only Authentik's pods reach it. The upstream chart's PostgreSQL option is the Bitnami chart, which no longer has free images.
 - **Database backup** (`templates/postgres-backup.yaml`, off until `postgres.backup.enabled`): a nightly `pg_dump` CronJob. See [Backup and restore](#backup-and-restore).
 - **No Redis.** Authentik dropped it in 2025.10.
@@ -118,7 +118,7 @@ The database (PVC `data-authentik-postgres-0`, local-path on k3s-01) holds every
 
 The blueprints bring back the session length, the MFA requirement, the Cribl provider and application, and the Splunk provider, application and entitlement. Users, MFA enrolments and the signing key do not come back:
 
-1. Let the database start empty. Argo CD never deletes the old PVC (`Prune=false,Delete=false`), so delete a broken one by hand: `kubectl -n authentik delete pvc data-authentik-postgres-0 && kubectl -n authentik delete pod authentik-postgres-0`. It initialises with the current `postgres_password`, so Authentik can connect, and Authentik treats it as a first start: `akadmin` is active again with `bootstrap_password`.
+1. Let the database start empty. Argo CD never deletes the old PVC (`Prune=false,Delete=false`), so delete a broken one by hand: `kubectl -n authentik delete pvc data-authentik-postgres-0 && kubectl -n authentik delete pod authentik-postgres-0`. It initialises with the current `postgres_password`, so Authentik can connect, and Authentik treats it as a first start: `akadmin` is active again with `bootstrap_password`. The first start also needs `authentik.authentik.web.base_url` in `values.yaml`; without it the server stops with "No base URL is configured".
 2. Generate a new `splunk-saml-signing` keypair (the command under [Outside Git](#outside-git)), then `kubectl -n authentik rollout restart deploy/authentik-worker` so `splunk.yaml` binds it now rather than within the hour.
 3. Commit the printed cert as `monitoring_stack/splunk/auth/authentik-saml.crt` and redeploy the Splunk stack, which installs it as Splunk's IdP cert (Splunk README, "Splunk Web login"). Until then Splunk rejects every SAML login.
 4. Do [First login](#first-login) again: every user enrols a second factor again.

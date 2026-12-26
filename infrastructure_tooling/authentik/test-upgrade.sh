@@ -25,8 +25,13 @@ export USERNAME=ci-user PASSWORD
 PASSWORD="$(openssl rand -hex 16)"
 
 on_failure() {
-  kubectl -n $ns logs deployment/authentik-server --tail=30 | cut -c1-600 || true
-  kubectl -n $ns logs deployment/authentik-worker --tail=30 | cut -c1-600 || true
+  local d
+  kubectl -n $ns get pods -o json | jq -c '.items[] | {pod: .metadata.name, last: [.status.containerStatuses[]? | .lastState]}' || true
+  for d in server worker; do
+    echo "--- authentik-$d, the run before and this one"
+    { kubectl -n $ns logs deployment/authentik-$d --previous 2>/dev/null; kubectl -n $ns logs deployment/authentik-$d; } |
+      grep -vE '/-/health/|"level": ?"(info|debug)"' | cut -c1-700 | tail -n 60 || true
+  done
   kubectl -n $ns logs statefulset/authentik-postgres --tail=20 || true
 }
 
@@ -35,11 +40,11 @@ version_of() { sed -n '/name: authentik$/,$ s/^    version: //p' "$1/Chart.yaml"
 # Run Python inside Authentik. Its own log lines go to the same place, so ours are marked.
 ak() { kubectl -n $ns exec -i deployment/authentik-worker -- ak shell -c "$1" 2>"$work/ak.err" | sed -n 's/^CI://p'; }
 
-check() { # <chart dir>
+check() { # <chart dir> [helm flags]
   local version got
   version="$(version_of "$1")"
   say "Authentik $version"
-  deploy "$1" authentik $ns
+  deploy "$1" authentik $ns "${@:2}"
   kubectl -n $ns rollout status statefulset/authentik-postgres --timeout=300s
   kubectl -n $ns rollout status deployment/authentik-server --timeout=600s
   kubectl -n $ns rollout status deployment/authentik-worker --timeout=600s
@@ -118,7 +123,8 @@ kubectl -n $ns create secret generic authentik-credentials --from-literal="secre
 
 base_chart authentik
 old="$(version_of "$BASE")" new="$(version_of .)"
-check "$BASE"
+# The address, for a main from before values.yaml had it: an empty database needs one
+check "$BASE" --set authentik.authentik.web.base_url=https://auth.bmosan.com
 check .
 if [[ "${old%.*}" != "${new%.*}" ]]; then
   say "ok: Authentik $old -> $new. Another release series, so there is no way back but the nightly dump"
