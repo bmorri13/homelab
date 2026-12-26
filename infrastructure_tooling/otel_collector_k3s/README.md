@@ -28,3 +28,9 @@ Every record carries `k8s.namespace.name`, `k8s.pod.name`, `k8s.container.name`,
 ## Trivy Operator reports
 
 `k8s_objects/trivy` reads Trivy Operator's report objects (`../trivy_operator`) every 12 hours, through a read-only ClusterRole on those types only (`clusterRole.rules` in `values.yaml`), and sends each as one event with `index=security` and `sourcetype=trivy:<kind>`.
+
+## Certificates
+
+`k8s_objects/certificates` reads cert-manager's `Certificate` objects every 15 minutes and sends each as one event with `index=k8s` and `sourcetype=certmanager:certificate`: expiry, planned renewal time, conditions and the last failure. The ClusterRole allows reading `certificates` only, not the Secrets that hold the keys. The alert *Kubernetes - certificate not renewed* (`../monitoring_stack/splunk/apps/85_homelab_ops`) reads these events.
+
+The receiver looks the type up once, when the collector starts. If cert-manager is installed after the collector, run `kubectl -n otel-collector rollout restart ds/otel-collector-opentelemetry-collector-agent`.
