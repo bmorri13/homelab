@@ -1,10 +1,12 @@
-# Sourced by the upgrade tests (cert_manager, trivy_operator): a k3s in a container, on
+# Sourced by the upgrade tests (cert_manager, trivy_operator, toolhive_operator, authentik): a k3s in a container, on
 # the version k3s-01 runs, and helpers to put this repository's charts on it.
 # Needs docker, helm, kubectl and jq. Everything is removed on exit.
 #
 #   start_k3s [k3s server flags]
-#   deploy <chart dir> <release> <namespace>   what Argo CD would apply, without Helm hooks
-#   base_chart <chart dir>                     sets BASE to that chart as on origin/main
+#   deploy <chart dir> <release> <namespace> [helm flags]   what Argo CD would apply, without Helm hooks
+#   base_chart <chart dir>                     sets BASE to that chart as on main
+#   no_external_secrets                        accepts ExternalSecret objects and does nothing with them
+# BASE_REF (default origin/main) is what an upgrade starts from.
 root="$(git rev-parse --show-toplevel)"
 work="$(mktemp -d)"
 node="throwaway-k3s-$$"
@@ -48,7 +50,7 @@ start_k3s() {
 }
 
 deploy() {
-  helm template "$2" "$1" -n "$3" --include-crds --no-hooks --kube-version "$(kubectl version -o json | jq -r .serverVersion.gitVersion)" >"$work/render.yaml"
+  helm template "$2" "$1" -n "$3" "${@:4}" --include-crds --no-hooks --kube-version "$(kubectl version -o json | jq -r .serverVersion.gitVersion)" >"$work/render.yaml"
   kubectl get namespace "$3" >/dev/null 2>&1 || kubectl create namespace "$3"
   # The namespace for objects that name none. Not `apply -n`: that refuses the ones that
   # name another (cert-manager's leader election Roles are in kube-system).
@@ -65,8 +67,26 @@ deploy() {
 base_chart() {
   local dir="infrastructure_tooling/$1"
   BASE=""
-  git -C "$root" cat-file -e "origin/main:$dir/Chart.yaml" 2>/dev/null || return 0
-  git -C "$root" archive origin/main "$dir" | tar -x -C "$work"
+  git -C "$root" cat-file -e "${BASE_REF:-origin/main}:$dir/Chart.yaml" 2>/dev/null || return 0
+  git -C "$root" archive "${BASE_REF:-origin/main}" "$dir" | tar -x -C "$work"
   # shellcheck disable=SC2034
   BASE="$work/$dir"
+}
+
+no_external_secrets() {
+  kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: externalsecrets.external-secrets.io}
+spec:
+  group: external-secrets.io
+  names: {kind: ExternalSecret, plural: externalsecrets, singular: externalsecret}
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema: {openAPIV3Schema: {type: object, x-kubernetes-preserve-unknown-fields: true}}
+YAML
+  kubectl wait --for=condition=Established crd/externalsecrets.external-secrets.io --timeout=60s >/dev/null
 }

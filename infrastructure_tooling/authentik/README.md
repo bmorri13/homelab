@@ -11,7 +11,7 @@ This chart deploys Authentik and the routes for both apps.
 
 ## What's here
 
-- **Upstream chart** `authentik` 2026.8.5, image pinned by digest. One server and one worker, run as non-root under the `restricted` Pod Security level.
+- **Upstream chart** `authentik`, version in `Chart.yaml`, image pinned by digest. One server and one worker, run as non-root under the `restricted` Pod Security level.
 - **PostgreSQL** (`templates/postgres.yaml`): the official image, one replica, 5 Gi on local-path. A NetworkPolicy lets only Authentik's pods reach it. The upstream chart's PostgreSQL option is the Bitnami chart, which no longer has free images.
 - **Database backup** (`templates/postgres-backup.yaml`, off until `postgres.backup.enabled`): a nightly `pg_dump` CronJob. See [Backup and restore](#backup-and-restore).
 - **No Redis.** Authentik dropped it in 2025.10.
@@ -110,6 +110,15 @@ This chart deploys Authentik and the routes for both apps.
 kubectl -n authentik exec deploy/authentik-worker -- ak create_recovery_key 1 akadmin
 ```
 
+## Upgrading
+
+Renovate moves the chart and the server image in one PR. The `Authentik upgrade` workflow tests it (`test-upgrade.sh`): on a throwaway k3s it installs main's version on an empty database, makes a user, upgrades, and logs in with a second factor, including the signed answer for Splunk. Within a release series (2026.11.x) it then goes back to the old version and logs in again.
+
+- **Within a series**, the triage agent merges what passes, checks it on the live cluster and merges the revert if that fails (`.factory/risk.md`).
+- **A new series** (2026.11 to 2027.2, say) is yours to merge. Authentik doesn't support going back, so take a dump first ([The backup](#the-backup)) and read the release notes.
+
+The test can't try a passkey, or whether Splunk itself accepts the answer: after a new series, log in to Splunk once.
+
 ## Backup and restore
 
 The database (PVC `data-authentik-postgres-0`, local-path on k3s-01) holds everything that isn't a blueprint: users with their password hashes and MFA devices (TOTP secrets, passkeys), group membership, sessions, Authentik's event log, and the only copy of the `splunk-saml-signing` private key. Losing the volume or the node loses all of it.
@@ -118,8 +127,8 @@ The database (PVC `data-authentik-postgres-0`, local-path on k3s-01) holds every
 
 The blueprints bring back the session length, the MFA requirement, the Cribl provider and application, and the Splunk provider, application and entitlement. Users, MFA enrolments and the signing key do not come back:
 
-1. Let the database start empty. Argo CD never deletes the old PVC (`Prune=false,Delete=false`), so delete a broken one by hand: `kubectl -n authentik delete pvc data-authentik-postgres-0 && kubectl -n authentik delete pod authentik-postgres-0`. It initialises with the current `postgres_password`, so Authentik can connect, and Authentik treats it as a first start: `akadmin` is active again with `bootstrap_password`.
-2. Generate a new `splunk-saml-signing` keypair (the command under [Outside Git](#outside-git)), then `kubectl -n authentik rollout restart deploy/authentik-worker` so `splunk.yaml` binds it now rather than within the hour.
+1. Let the database start empty. Argo CD never deletes the old PVC (`Prune=false,Delete=false`), so delete a broken one by hand: `kubectl -n authentik delete pvc data-authentik-postgres-0 && kubectl -n authentik delete pod authentik-postgres-0`. It initialises with the current `postgres_password`, so Authentik can connect, and Authentik treats it as a first start: `akadmin` is active again with `bootstrap_password`. The first start also needs `authentik.authentik.web.base_url` in `values.yaml`; without it the server stops with "No base URL is configured".
+2. Generate a new `splunk-saml-signing` keypair (the command under [Outside Git](#outside-git)), then apply `splunk.yaml` again so Splunk's provider uses it: `kubectl -n authentik exec deploy/authentik-worker -- ak apply_blueprint mounted/cm-authentik-homelab-blueprints/splunk.yaml`. A restart doesn't do it: the blueprint already applied once without the key, and Authentik applies one again only when its file changes. Until then its answers to Splunk are unsigned.
 3. Commit the printed cert as `monitoring_stack/splunk/auth/authentik-saml.crt` and redeploy the Splunk stack, which installs it as Splunk's IdP cert (Splunk README, "Splunk Web login"). Until then Splunk rejects every SAML login.
 4. Do [First login](#first-login) again: every user enrols a second factor again.
 
