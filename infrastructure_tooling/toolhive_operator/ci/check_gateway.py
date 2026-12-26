@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -94,9 +95,18 @@ for who, token in (("a caller without a token", None), ("a token for another aud
 DOCS = {"toolhive-docs_query_docs", "toolhive-docs_get_chunk"}
 ask = {"query": "How do I run an MCP server in Kubernetes?"}
 
-client = Session(os.environ["TOKEN_CLIENT"])
-seen = client.tools()
-check("a client machine sees the docs and Splunk tools", DOCS | {"splunk_splunk_get_indexes", "splunk_splunk_run_query"} <= seen, sorted(seen))
+WANT = DOCS | {"splunk_splunk_get_indexes", "splunk_splunk_run_query"}
+
+# A gateway that has just restarted can be Ready before it has found every server behind it,
+# and a session keeps the tools it started with. Two minutes is enough; longer is a fault.
+deadline = time.monotonic() + 120
+while True:
+    client = Session(os.environ["TOKEN_CLIENT"])
+    seen = client.tools()
+    if WANT <= seen or time.monotonic() > deadline:
+        break
+    time.sleep(5)
+check("a client machine sees the docs and Splunk tools", WANT <= seen, sorted(seen))
 check("a client machine does not see the agents' Splunk or a tool nobody vouched for",
       not any(t.startswith("splunk-agent_") for t in seen) and "splunk_splunk_delete_everything" not in seen, sorted(seen))
 allowed("a client machine", client, "toolhive-docs_query_docs", "MCP", **ask)

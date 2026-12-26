@@ -85,11 +85,12 @@ make_user() {
     sleep 5
   done
   [[ "$(ak "
-import datetime
+import datetime, json
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from authentik.blueprints.v1.importer import Importer
 from authentik.crypto.models import CertificateKeyPair
 from authentik.core.models import Group, User
 key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -102,10 +103,12 @@ kp, _ = CertificateKeyPair.objects.get_or_create(name='splunk-saml-signing')
 kp.certificate_data = cert.public_bytes(serialization.Encoding.PEM).decode()
 kp.key_data = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
 kp.save()
-user, _ = User.objects.get_or_create(username='$USERNAME', defaults={'name': 'CI User', 'email': 'ci@example.com'})
-user.set_password('$PASSWORD')
-user.save()
-Group.objects.get(name='authentik Admins').users.add(user)
+# a blueprint, because how Authentik stores a password changes between versions
+importer = Importer.from_string(json.dumps({'version': 1, 'metadata': {'name': 'ci-user'}, 'entries': [{
+    'model': 'authentik_core.user', 'identifiers': {'username': '$USERNAME'},
+    'attrs': {'name': 'CI User', 'email': 'ci@example.com', 'password': '$PASSWORD'}}]}))
+assert importer.apply(), 'the blueprint with the test user was refused'
+Group.objects.get(name='authentik Admins').users.add(User.objects.get(username='$USERNAME'))
 print('CI:made')")" == made ]] || { tail -n 20 "$work/ak.err"; die "could not make the signing keypair and the test user"; }
   # splunk.yaml needed the keypair: apply it again now, not within the hour
   kubectl -n $ns rollout restart deployment/authentik-worker
