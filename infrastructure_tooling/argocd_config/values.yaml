@@ -29,3 +29,9 @@ apiAccounts:
   # The ToolHive MCP gateway's Argo CD MCP server (toolhive_mcp mcpServers.argocd).
   mcp-gateway:
     role: role:readonly
+
+# The credential Argo CD reads this repository with: templates/repo-homelab.yaml.
+homelabRepo:
+  url: https://github.com/bmorri13/homelab.git
+  # Fields app_id and private_key.
+  vaultPath: kv/argocd/github-app
