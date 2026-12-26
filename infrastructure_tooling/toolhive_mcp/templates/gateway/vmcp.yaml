@@ -77,7 +77,7 @@ spec:
           # only, whatever readOnlyHint or extraPolicies would otherwise allow.
           - |-
             forbid(principal, action == Action::"call_tool", resource)
-            when { resource has name && resource.name like "nothing_*" && !(principal has claim_sub && {{ $isAgent }}) };
+            when { resource has name && resource.name like "splunk-agent_*" && !(principal has claim_sub && {{ $isAgent }}) };
           {{- range .Values.authz.extraPolicies }}
           - {{ . | quote }}
           {{- end }}

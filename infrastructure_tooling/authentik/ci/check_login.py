@@ -11,6 +11,7 @@ Standard library only.
 import base64
 import hashlib
 import hmac
+import html.parser
 import http.cookiejar
 import json
 import os
@@ -69,6 +70,22 @@ class Browser:
         return step
 
 
+class Form(html.parser.HTMLParser):
+    """The one form on a page: where it goes, and its hidden fields."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.url, self.fields = None, {}
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "form":
+            self.url = attrs.get("action")
+        elif tag == "input":
+            self.fields[attrs.get("name")] = attrs.get("value")
+
+
 def ok(text):
     print("ok   " + text, flush=True)
 
@@ -103,9 +120,9 @@ def login():
         need(any(d["device_class"] == "totp" for d in step["device_challenges"]), "it knows the authenticator app", step["device_challenges"])
         step = b.flow(slug, answer={"component": step["component"], "code": code(json.loads(STATE.read_text())["totp"])})
     else:
-        stages = {s["name"]: s["pk"] for s in step["configuration_stages"]}
-        need(set(stages) == {"default-authenticator-totp-setup", "default-authenticator-webauthn-setup"}, "a new user has to set one up: an app or a passkey", stages)
-        step = b.flow(slug, answer={"component": step["component"], "selected_stage": stages["default-authenticator-totp-setup"]})
+        stages = {s["meta_model_name"].split(".")[-1]: s["pk"] for s in step["configuration_stages"]}
+        need(set(stages) == {"authenticatortotpstage", "authenticatorwebauthnstage"}, "a new user has to set one up: an app or a passkey", stages)
+        step = b.flow(slug, answer={"component": step["component"], "selected_stage": stages["authenticatortotpstage"]})
         need(step["component"] == "ak-stage-authenticator-totp", "it offers the authenticator app", step.get("component"))
         secret = urllib.parse.parse_qs(urllib.parse.urlsplit(step["config_url"]).query)["secret"][0]
         step = b.flow(slug, answer={"component": step["component"], "code": code(secret)})
@@ -130,19 +147,26 @@ def splunk(b):
     packed = base64.b64encode(packed.compress(asks.encode()) + packed.flush()).decode()
     to = "/application/saml/splunk/sso/binding/redirect/?" + urllib.parse.urlencode({"SAMLRequest": packed, "RelayState": "ci"})
     slug = "default-provider-authorization-implicit-consent"
+    # With nothing left to ask, Authentik answers with the form itself. It can also go
+    # through its flow page, which gets the same form as data.
     for _ in range(5):
         status, where, body = b.request(to)
         where = where or ""
-        if f"/if/flow/{slug}/" in where:
+        if status == 200 or f"/if/flow/{slug}/" in where:
             break
-        need(status in (301, 302, 303, 307) and where, "Splunk's login address leads to Authentik's flow", (status, body[:200]))
+        need(where, "Splunk's login address leads on", (status, body[:200]))
         at = urllib.parse.urlsplit(where)
         to = at.path + ("?" + at.query if at.query else "")
-    step = b.flow(slug, urllib.parse.urlsplit(where).query)
-    need(step["component"] == "ak-stage-autosubmit" and step["url"] == "https://splunk.bmosan.com/saml/acs", "it sends the browser back to Splunk with an answer", step)
-    need(step["attrs"].get("RelayState") == "ci", "with Splunk's own state", list(step["attrs"]))
+    if status == 200:
+        form = Form(body)
+        url, fields = form.url, form.fields
+    else:
+        step = b.flow(slug, urllib.parse.urlsplit(where).query)
+        url, fields = step.get("url"), step.get("attrs") or {}
+    need(url == "https://splunk.bmosan.com/saml/acs" and "SAMLResponse" in fields, "it sends the browser back to Splunk with an answer", (to[:80], url, sorted(map(str, fields))))
+    need(fields.get("RelayState") == "ci", "with Splunk's own state", sorted(fields))
     ns = {"p": "urn:oasis:names:tc:SAML:2.0:protocol", "a": "urn:oasis:names:tc:SAML:2.0:assertion", "d": "http://www.w3.org/2000/09/xmldsig#"}
-    root = ET.fromstring(base64.b64decode(step["attrs"]["SAMLResponse"]))
+    root = ET.fromstring(base64.b64decode(fields["SAMLResponse"]))
     claim = root.find("a:Assertion", ns)
     need(root.find("p:Status/p:StatusCode", ns).get("Value").endswith(":Success") and claim is not None, "the answer is a success")
     need(claim.findtext("a:Subject/a:NameID", namespaces=ns) == USER, "for the right user")
