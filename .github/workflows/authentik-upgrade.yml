@@ -34,4 +34,5 @@ jobs:
           persist-credentials: false
 
       - name: Upgrade on a throwaway k3s and go back
+        env: {BASE_REF: 0413b21b4d8b8665083456d4e526634259ecba5a}
         run: infrastructure_tooling/authentik/test-upgrade.sh
