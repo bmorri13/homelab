@@ -668,22 +668,26 @@ Releases are frequent. The CRDs and operator must move **together**, so
 Renovate bumps both charts in one PR ("ToolHive charts" group in
 `renovate.json`). Its `helmUpdateSubChartArchives` option swaps the vendored
 tarballs and regenerates both `Chart.lock`s, so the PR is a complete bump.
-Before merging:
 
-1. Check the PR changes `Chart.yaml`, `Chart.lock` and the tarball in **both**
-   `toolhive_crds/` and `toolhive_operator/`, at the same version.
-2. Read the release notes for every version skipped, for CRD field changes
+The `ToolHive upgrade` workflow tests that PR
+(`toolhive_operator/test-upgrade.sh`). On a throwaway k3s it installs main's
+version with this chart on top, upgrades to the PR's version, and goes back.
+Each time the CRDs must accept every object this chart makes, and four callers
+(a client, an agent, a ServiceAccount nobody listed, a token for another
+audience) must see and call exactly what the policy gives them. It fails when
+the two charts are at different versions.
+
+The triage agent merges patches and minors that pass, checks the live gateway
+afterwards and merges the revert if that fails (`.factory/risk.md`). A major
+stays with a person. For one, or when the test fails:
+
+1. Read the release notes for every version skipped, for CRD field changes
    (renamed, removed or newly required fields, served versions dropped) and
-   operator behaviour changes. Nothing in CI checks this.
-3. On the PR branch, render `toolhive_mcp` (`helm template toolhive-mcp
-   infrastructure_tooling/toolhive_mcp`) and check the fields it sets against
-   the new CRD schemas in the CRDs tarball. `kubectl apply --dry-run=server`
-   only validates against the CRDs already in the cluster, so it can't catch
-   this before merge. Fix `toolhive_mcp` in the same PR if anything changed.
-4. If a served CRD version is dropped, migrate stored objects by hand first:
+   operator behaviour changes. Fix `toolhive_mcp` in the same PR.
+2. If a served CRD version is dropped, migrate stored objects by hand first:
    `storageVersionMigrator` is off in namespace scope (see
    `toolhive_operator/values.yaml`).
-5. Re-check the JWKS sidecar note under Security model.
+3. Re-check the JWKS sidecar note under Security model.
 
 After merging, both Argo CD apps sync from `HEAD`. Check `toolhive-crds` is
 Synced before or with `toolhive-operator`, then watch

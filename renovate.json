@@ -127,12 +127,16 @@
       "enabled": false
     },
     {
-      "description": "The ToolHive CRDs chart (toolhive_crds) must move in lockstep with the operator chart (toolhive_operator): one PR for both. Read the release notes for CRD changes before merging: see Upgrading ToolHive in infrastructure_tooling/toolhive_mcp/README.md. OCI charts are named by their full registry path, so short chart names don't match.",
+      "description": "The ToolHive CRDs chart (toolhive_crds) must move in lockstep with the operator chart (toolhive_operator): one PR for both. The ToolHive upgrade workflow tests the PR: see Upgrading ToolHive in infrastructure_tooling/toolhive_mcp/README.md. Checked weekly, Mondays before 06:00 UTC, and left alone in between: ToolHive releases about three times a week, and a branch that takes each release is rarely the three days old the triage agent waits for. OCI charts are named by their full registry path, so short chart names don't match.",
       "matchPackageNames": [
         "ghcr.io/stacklok/toolhive/toolhive-operator",
         "ghcr.io/stacklok/toolhive/toolhive-operator-crds"
       ],
-      "groupName": "ToolHive charts"
+      "groupName": "ToolHive charts",
+      "schedule": [
+        "* 0-5 * * 1"
+      ],
+      "updateNotScheduled": false
     },
     {
       "description": "The tailscale-operator chart is vendored under charts/ (a bare Chart.yaml bump is a no-op that desyncs Chart.lock), and it is applied to docker-compose-03 by hand, not by Argo CD. Upgrade by hand: see the Tailscale Kubernetes Operator section of docs/secondary-cluster.md.",

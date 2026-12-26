@@ -110,6 +110,15 @@ This chart deploys Authentik and the routes for both apps.
 kubectl -n authentik exec deploy/authentik-worker -- ak create_recovery_key 1 akadmin
 ```
 
+## Upgrading
+
+Renovate moves the chart and the server image in one PR. The `Authentik upgrade` workflow tests it (`test-upgrade.sh`): on a throwaway k3s it installs main's version on an empty database, makes a user, upgrades, and logs in with a second factor, including the signed answer for Splunk. Within a release series (2026.11.x) it then goes back to the old version and logs in again.
+
+- **Within a series**, the triage agent merges what passes, checks it on the live cluster and merges the revert if that fails (`.factory/risk.md`).
+- **A new series** (2026.11 to 2027.2, say) is yours to merge. Authentik doesn't support going back, so take a dump first ([The backup](#the-backup)) and read the release notes.
+
+The test can't try a passkey, or whether Splunk itself accepts the answer: after a new series, log in to Splunk once.
+
 ## Backup and restore
 
 The database (PVC `data-authentik-postgres-0`, local-path on k3s-01) holds everything that isn't a blueprint: users with their password hashes and MFA devices (TOTP secrets, passkeys), group membership, sessions, Authentik's event log, and the only copy of the `splunk-saml-signing` private key. Losing the volume or the node loses all of it.
