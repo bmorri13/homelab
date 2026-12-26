@@ -52,7 +52,7 @@ services:
   # default Worker Group) and serves the UI, API and MCP over HTTPS; the Worker
   # pulls the config from it and does all the data processing.
   cribl:
-    image: cribl/cribl:4.21.0@sha256:6b776484c8696dd82f27baceb66f3f3329e72d657370f719ce7cd93ec75f61f2
+    image: cribl/cribl:4.21.2@sha256:a01e1d0875c227cf296d0cd97cdca9a97b484077bd4d735f0a099ec9e0a4ea03
     container_name: cribl
     hostname: cribl-homelab
     restart: unless-stopped
@@ -93,7 +93,7 @@ services:
     logging: *logging
 
   cribl-worker:
-    image: cribl/cribl:4.21.0@sha256:6b776484c8696dd82f27baceb66f3f3329e72d657370f719ce7cd93ec75f61f2
+    image: cribl/cribl:4.21.2@sha256:a01e1d0875c227cf296d0cd97cdca9a97b484077bd4d735f0a099ec9e0a4ea03
     container_name: cribl-worker
     hostname: cribl-worker-homelab
     restart: unless-stopped
