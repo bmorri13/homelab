@@ -12,7 +12,7 @@ Who is who:
 
 Check:
 - `index=audit user.username="<user>" earliest=-1h@h latest=+1h | stats count values(verb) values(objectRef.resource) by objectRef.namespace` to see the whole session.
-- For exec: which pod, what command (requestURI has `command=`), and whether that matches maintenance the owner was doing.
+- For exec: which pod, what command (requestURI has `command=`), and whether that matches maintenance the owner was doing. For an exec by `system:admin`, find the kubectl command with the hand-made workload search below, using the pod's name, or its Deployment's name when the pod's finds nothing (`kubectl exec deploy/<name>` never names the pod). If the command read or printed a credential (a secret file, the environment, a token, an export of configuration), say that the value may be in that session's output and put checking or rotating it in next_steps. Don't quote the value.
 - For RBAC changes and hand-made workloads: was it later applied by Argo CD (same object, argocd user), or left behind? A privileged pod, hostPath mount or new cluster-admin binding by anything but system:admin is serious.
 - For a hand-made workload by `system:admin`: find the command that made it by the object's name instead of reading the whole session. Search from ten minutes before the request to ten minutes after: `index=infra eventtype=homelab_tailscale_ssh_command host=k3s-01 command="*<object name>*" | table _time ts_user command`.
 - For token mints: which service account; a token for a gateway client (toolhive-clients) by system:admin is the owner minting a client token.
