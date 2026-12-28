@@ -12,8 +12,8 @@
 # set it to that tag's commit, check its packageManager pnpm version, and drop each
 # override in overrides.json once upstream's lock has that version or later. The
 # two Chainguard digests are bumped by Renovate, together.
-ARG NODE_DEV=cgr.dev/chainguard/node:latest-dev@sha256:d9b6d348a764dfd235124c7a1ce34c27d44826a3527817ebbd2969bdeecd7218
-ARG NODE_RUNTIME=cgr.dev/chainguard/node:latest@sha256:f5ab32fec5c9d58f7b33a5177a91defd83027441be80e66d8b5dcbfc1226f2b6
+ARG NODE_DEV=cgr.dev/chainguard/node:latest-dev@sha256:84f502242917f1a3615f39a11a276eac001d4086aa2ba67bcda867c8d0d9e860
+ARG NODE_RUNTIME=cgr.dev/chainguard/node:latest@sha256:707831aeb4f176a0acc04436a846375386fed235be646d51828ba1cce53afa52
 
 FROM ${NODE_DEV} AS build
 # v0.9.0
