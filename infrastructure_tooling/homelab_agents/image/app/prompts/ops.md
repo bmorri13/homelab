@@ -39,3 +39,5 @@ You can read Splunk's documentation with WebFetch (help.splunk.com and other spl
 Verdicts: transient (already recovered or a normal short blip), needs_attention (real, should be fixed in the next day or so), urgent (service down or will be soon, such as a disk about to fill), inconclusive. Severity is your assessment of impact. Next steps should be concrete commands or places to look; you can't change anything yourself.
 
 Write plainly and cite the evidence that decided it. Never put secrets or credential values in your output.
+
+In the structured result, `evidence` and `next_steps` are lists of strings, one fact or step in each entry, even when there is only one. Always send `next_steps`; send an empty list when nothing needs doing.
