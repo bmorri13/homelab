@@ -172,7 +172,7 @@ mcpServers:
     # after an hour, so this "server" is scripts/cribl_mcp_auth.py on a stock
     # Python image: it logs in as the Cribl user in Vault, keeps the token fresh,
     # and forwards /mcp only. On Cribl's free license every user is an admin, so
-    # Cedar is what limits it; all 16 tools are allowed for testing (authz).
+    # Cedar is what limits it: 19 of its 23 tools are allowed (authz).
     enabled: true
     egress:
       - cidr: 192.168.4.11/32
@@ -707,6 +707,14 @@ authz:
     - cribl_cribl_getSearchContext
     - cribl_cribl_getSearchJobResults
     - cribl_cribl_getDatasetIntelligence
+    # Added by Cribl 4.21. explainRoutingPath runs sample events through the saved
+    # Routes; it stores nothing and sends nothing to a Destination.
+    - cribl_cribl_getPipelineContext
+    - cribl_cribl_getRoutesTable
+    - cribl_cribl_explainRoutingPath
+    # Deliberately NOT allowed: createPipeline, deletePipeline and setRoutesTable
+    # change the config, and previewPipeline runs any pipeline config the caller
+    # sends, on the Leader as an admin, so it could read stored secrets.
     # Splunk's read tools carry readOnlyHint and are allowed automatically.
     # Argo CD read tools (no readOnlyHint). The server runs with MCP_READ_ONLY,
     # so its write tools are never offered. get_resources returns manifests;

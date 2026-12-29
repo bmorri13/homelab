@@ -437,14 +437,18 @@ every user is an admin, so Cedar is what limits it.
 
 Tool names repeat the prefix (`splunk_splunk_run_query`,
 `cribl_cribl_getSources`): the workload prefix plus the servers' own. For
-testing, every tool of both is allowed:
+testing, every Splunk tool and 19 of Cribl's 23 are allowed:
 
 - Splunk's read tools carry `readOnlyHint`.
 - `splunk_run_query`, `splunk_run_saved_search`, `splunk_submit_query` (SPL),
   `splunk_cancel_query` (the caller's own jobs), `cribl_runSearchQuery`,
   `cribl_setPipelineConfig` (rewrites a live pipeline), and the three Cribl
   notebook editors are in `authz.writeTools`.
-- The 11 Cribl readers, which carry no annotations, are in `authz.readOnlyTools`.
+- The 14 Cribl readers, which carry no annotations, are in `authz.readOnlyTools`.
+- Not allowed: `cribl_createPipeline`, `cribl_deletePipeline`,
+  `cribl_setRoutesTable` (they change the config) and `cribl_previewPipeline`
+  (it runs any pipeline config the caller sends, on the Leader as an admin, so
+  it could read stored secrets).
 
 Remove lines from `authz.writeTools` to tighten it.
 
