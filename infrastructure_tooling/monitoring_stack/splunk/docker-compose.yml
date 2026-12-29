@@ -5,7 +5,7 @@
 # image upgrades. Use scripts/deploy.sh rather than a bare `up`.
 services:
   splunk:
-    image: splunk/splunk:10.6.2@sha256:e26840dfe69ec9ff305c10681664900168849c3ff346a9cf49322b5351841f3f
+    image: splunk/splunk:10.9.0@sha256:7a74b769f3c2c740bc2ab9a712612770cf96df3288598cae514e9497420d498c
     container_name: splunk
     hostname: splunk-homelab
     restart: unless-stopped
