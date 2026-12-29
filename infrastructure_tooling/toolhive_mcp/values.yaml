@@ -248,8 +248,8 @@ mcpServers:
           app.kubernetes.io/name: argocd-server
         ports: [8080]
     spec:
-      # v0.9.0, built from commit 7b0b276 of this repo.
-      image: ghcr.io/bmorri13/mcp-for-argocd@sha256:141d3348c94d4174df4274b12c1ac061bb38a7ffecfcc21cd04f20283f972a7c
+      # v0.9.0, built from commit a09931d of this repo.
+      image: ghcr.io/bmorri13/mcp-for-argocd@sha256:98e0baf3e77f53ddc655c0a676100026e5a12fcf64ff9e6427af5ab891ca6763
       transport: streamable-http
       proxyPort: 8080
       mcpPort: 3000
