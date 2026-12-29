@@ -22,6 +22,9 @@ repos:
   - name: bmorri13/homelab
     # false: notes only, nothing is ever merged, whatever the risk file says.
     merge: true
+  # Notes only until its calls have been watched for a while.
+  - name: bmorri13/github_nextjs_portfolio
+    merge: false
 
 # Hard stop for one run.
 activeDeadlineSeconds: 1500
