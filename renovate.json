@@ -5,6 +5,9 @@
   ],
   "prConcurrentLimit": 30,
   "minimumReleaseAge": "3 days",
+  "prCreation": "not-pending",
+  "internalChecksAsSuccess": true,
+  "prNotPendingHours": 0,
   "lockFileMaintenance": {
     "minimumReleaseAge": null
   },
@@ -353,6 +356,16 @@
         "registry.k8s.io/**",
         "quay.io/**",
         "mirror.gcr.io/**"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Digest updates (the same tag, rebuilt). No pull request opens until an update is three days old (prCreation: not-pending, at the top of this file; internalChecksAsSuccess because the workflows here run on pull requests, not on a bare branch, so Renovate's own age check is all there is to wait for; prNotPendingHours: 0 so that an update with no age check, such as a lock file refresh, is not held for the default 25 hours). Before that, digest pull requests opened at once and waited there. But Renovate can fail to get the date of a rebuilt Docker Hub tag, and then its check stays pending for ever: #544, #545, #555 and #577 were stuck that way on images one to three weeks old. With a date the three days still apply here. Without one the pull request opens at once and the triage agent keeps the wait, counted from the branch's commit.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchUpdateTypes": [
+        "digest"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
