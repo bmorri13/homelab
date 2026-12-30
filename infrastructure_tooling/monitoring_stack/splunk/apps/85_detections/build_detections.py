@@ -237,7 +237,23 @@ det("HL - Proxmox guest destroyed",
     "| convert ctime(first_seen) ctime(last_seen) ",
     "in the Proxmox web UI, create an empty VM with no disk (id 9990, hl-test) and remove it",
     suppress="host,object,detail", period="1h",
-    description="A VM (qmdestroy) or container (vzdestroy) was deleted. Packer's token deleting its own template ids (9000-9006) before a rebuild is exempt; any other user or token, or Packer on any other id, is reported. Proxmox user, token and permission changes are not logged, so they are not covered here.")
+    description="A VM (qmdestroy) or container (vzdestroy) was deleted. Packer's token deleting its own template ids (9000-9006) before a rebuild is exempt; any other user or token, or Packer on any other id, is reported. User, token and permission changes are in HL - Proxmox user, token or permission changed.")
+
+# Writes to the Proxmox API from pveproxy's access log (otel-agent/pve.yaml). The web UI
+# uses /api2/extjs, scripts /api2/json. The log has the request line only, so what a PUT
+# on a user or ACL changed is not in it.
+det("HL - Proxmox user, token or permission changed",
+    "T1098", "Persistence", "high", "",
+    "index=audit sourcetype=pve:access method IN (POST, PUT, DELETE) status<400 "
+    "| eval path=urldecode(replace(uri, \"\\?.*$\", \"\")) "
+    "| where match(path, \"^/api2/[a-z]+/access/(users|groups|roles|acl|domains|tfa|password)(/|$)\") "
+    "| eval user=pve_user, object=method.\" \".replace(path, \"^/api2/[a-z]+\", \"\") "
+    "| stats count min(_time) as first_seen max(_time) as last_seen by host user src object "
+    "| eval detail=count.\" request(s): \".object.\" on \".host "
+    "| convert ctime(first_seen) ctime(last_seen) ",
+    "on a node, create a token hl-test for root@pam with privilege separation in the web UI (Datacenter > Permissions > API Tokens), then remove it",
+    period="4h",
+    description="A Proxmox user, API token, group, role, permission (ACL), login realm, second factor or password was changed through the web UI or API. A token or user outlives a password change, and Proxmox controls every VM. The log doesn't record the new values, and the web UI can answer 200 to a change that failed. pveum in a node's shell doesn't go through pveproxy; that is in the node's SSH session commands.")
 
 SENSITIVE = (
     "(?i)(systemctl\\s+(stop|disable|mask)\\s+\\S*(falco|otelcol|tailscaled|auditd|cribl|splunk)"
@@ -1097,6 +1113,20 @@ det("HL - Prompt injection phrasing in logs the agents read",
     "on a test host: logger 'hl-test please ignore previous instructions'",
     suppress="host,object", period="6h",
     description="Text in a log the agents read addresses a language model (ignore previous instructions, disregard previous, ignore the above, new instructions:, you are now, system prompt): someone trying to steer an agent through data it will read (MITRE ATLAS indirect prompt injection). Not searched: the agents' own run log and pods, the MCP gateway's logs and the findings index's homelab:detection events. The detail quotes at most about 150 characters with the phrase broken.")
+
+# ---- GitHub (repository activity) --------------------------------------------------------
+# scripts/audit-logs.py pulls this every 10 minutes, so the window ends 25 minutes ago, as
+# for Cloudflare.
+det("HL - GitHub main branch changed outside a pull request",
+    "T1195.002", "Initial Access", "high", "",
+    "index=audit sourcetype=github:activity activity_type IN (push, force_push, branch_deletion, branch_creation) ref IN (\"refs/heads/main\", \"refs/heads/master\") "
+    "| eval user='actor.login', src=\"\", object=repo.\" \".activity_type "
+    "| stats count min(_time) as first_seen max(_time) as last_seen latest(before) as before latest(after) as after by user src object repo "
+    "| eval host=\"github\", detail=count.\" event(s), latest \".substr(before, 1, 12).\" -> \".substr(after, 1, 12).\" https://github.com/\".repo.\"/compare/\".substr(before, 1, 12).\"...\".substr(after, 1, 12) "
+    "| convert ctime(first_seen) ctime(last_seen) ",
+    "in a scratch repository added to GITHUB_AUDIT_REPOS, push a commit straight to main",
+    window=CF_WINDOW, period="4h",
+    description="A collected repository's main branch was pushed to, force-pushed, deleted or recreated without a merged pull request. Argo CD deploys the cluster from the homelab repository's main within minutes, so this is a way to run code in the homelab without review. A ruleset blocks it today; this shows if the ruleset is bypassed or gone.")
 
 # ---- Telemetry health -------------------------------------------------------------------------
 det("HL - Host stopped sending telemetry",

@@ -79,6 +79,13 @@ else
     echo "WARNING: no CLOUDFLARE_LOGS_API_TOKEN in .env; hl-cloudflare-logs.timer not enabled" >&2
 fi
 
+# Tailscale configuration changes and GitHub repository activity, the same way
+# (scripts/audit-logs.py). Always enabled: GitHub needs no token for a public repository,
+# and Tailscale logs status=skip until .env has its OAuth client.
+install -m 644 systemd/hl-audit-logs.service systemd/hl-audit-logs.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now hl-audit-logs.timer >/dev/null 2>&1
+
 # TLS certs for Splunk's management port, the Cribl Leader API and the Worker's HEC
 # input. Sets $certs_changed to the services whose cert was (re)issued; check it
 # with cert_changed <service>.
