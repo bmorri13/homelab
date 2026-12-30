@@ -1114,6 +1114,41 @@ det("HL - Prompt injection phrasing in logs the agents read",
     suppress="host,object", period="6h",
     description="Text in a log the agents read addresses a language model (ignore previous instructions, disregard previous, ignore the above, new instructions:, you are now, system prompt): someone trying to steer an agent through data it will read (MITRE ATLAS indirect prompt injection). Not searched: the agents' own run log and pods, the MCP gateway's logs and the findings index's homelab:detection events. The detail quotes at most about 150 characters with the phrase broken.")
 
+# ---- Tailscale (configuration audit log) -------------------------------------------------
+# scripts/audit-logs.py again. The policy file is logged whole, old and new, so detail
+# only says that it changed.
+TS_FINISH = ("| stats count min(_time) as first_seen max(_time) as last_seen values(what) as what by user src object "
+             "| eval host=\"tailscale\", detail=mvjoin(what, \"; \") "
+             "| convert ctime(first_seen) ctime(last_seen) ")
+
+det("HL - Tailscale access policy, user or setting changed",
+    "T1484", "Privilege Escalation", "high", "",
+    "index=audit sourcetype=tailscale:audit NOT object_category IN (NODE, API_KEY) NOT ts_action IN (LOGIN, LOGOUT) "
+    "| eval src=\"\", object=lower(object_category).\" \".coalesce('target.property', object), what=ts_action.\" from \".lower(origin) "
+    + TS_FINISH,
+    "in the Tailscale admin console, add a comment to the access policy and save",
+    window=CF_WINDOW, period="4h",
+    description="The tailnet's access policy, a user or their role, or a tailnet-wide setting such as DNS changed. The policy decides who can reach and SSH into every homelab host.")
+
+det("HL - Tailscale key or API credential created",
+    "T1098.001", "Persistence", "high", "",
+    "index=audit sourcetype=tailscale:audit object_category=API_KEY ts_action=CREATE "
+    "| eval src=\"\", object=object.\" \".'target.id', what=\"created from \".lower(origin).if(isnotnull('new.description') AND 'new.description'!=\"\", \", described as \".'new.description', \"\").if(isnotnull('new.expires'), \", expires \".'new.expires', \"\") "
+    + TS_FINISH,
+    "in the Tailscale admin console, create a one-off auth key that expires in a day, then revoke it",
+    window=CF_WINDOW, period="4h",
+    description="An auth key, API access token or OAuth client was created. An auth key joins devices to the tailnet without a login, and the others can change the tailnet through its API.")
+
+det("HL - Tailscale device added or given a tag",
+    "T1098.005", "Persistence", "medium", "",
+    "index=audit sourcetype=tailscale:audit object_category=NODE (ts_action=CREATE OR (ts_action=UPDATE target.property=ACL_TAGS)) "
+    "| eval tags=mvjoin(mvsort(mvdedup('new{}')), \", \") | where ts_action==\"CREATE\" OR isnotnull(tags) "
+    "| eval src=\"\", what=if(ts_action==\"CREATE\", \"joined the tailnet\", \"tags now \".tags).\", from \".lower(origin) "
+    + TS_FINISH,
+    "log a test device in to the tailnet, then remove it",
+    window=CF_WINDOW, period="4h",
+    description="A device joined the tailnet, or its tags were changed to a new set. Tags decide what the access policy lets a device reach. Tags being removed is not reported.")
+
 # ---- GitHub (repository activity) --------------------------------------------------------
 # scripts/audit-logs.py pulls this every 10 minutes, so the window ends 25 minutes ago, as
 # for Cloudflare.

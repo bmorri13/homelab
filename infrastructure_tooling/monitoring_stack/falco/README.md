@@ -11,7 +11,7 @@ k3s-01:  falco (DaemonSet) --stdout--> pod log --> OTel DaemonSet --+--> Cribl h
 
 | Where | How | Config |
 |---|---|---|
-| VMs: security-tooling-01, github-action-runner, openclaw-claude-01, docker-compose-02, docker-compose-03, splunk-docker-compose-mcp, ubuntu-desktop-01 | `install.sh` (deb, systemd `falco-modern-bpf`) | `config.d/*.yaml`, `rules.d/*.yaml` |
+| VMs: security-tooling-01, github-action-runner, openclaw-claude-01, docker-compose-02, docker-compose-03, splunk-docker-compose-mcp, ubuntu-desktop-01, hl-bot-01 | `install.sh` (deb, systemd `falco-modern-bpf`) | `config.d/*.yaml`, `rules.d/*.yaml` |
 | Proxmox nodes: proxmox, proxmox2, proxmox3 (Debian 13) | `install.sh`, as on the VMs | the same |
 | k3s-01 | Argo CD app `falco-k3s` (`infrastructure_tooling/falco_k3s`) | the same `rules.d/*.yaml` and `config.d/homelab-rules.yaml`, through `templates/homelab-rules.yaml` (`rules.d` and `config.d` there are symlinks to this directory); output settings in `values.yaml` |
 | k3s-01 API audit | `falco-k8saudit` Deployment in the same app, fed by the apiserver audit webhook ([`k3s_audit`](../../k3s_audit/README.md)) | the pinned `k8saudit-rules` set, with overrides in `values.yaml` (`customRules`) |
