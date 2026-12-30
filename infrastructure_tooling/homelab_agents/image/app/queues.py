@@ -62,6 +62,7 @@ DETECTION_RUNBOOKS = [
     ("HL - DNS", "dns.md"),
     ("HL - Cloudflare", "cloudflare.md"),
     ("HL - GitHub", "github.md"),
+    ("HL - Tailscale", "tailscale.md"),
     ("HL - Web", "traefik.md"),
 ]
 

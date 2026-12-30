@@ -88,7 +88,7 @@ Behaviour notes:
 | Host | Role |
 |---|---|
 | proxmox, proxmox2, proxmox3 | pve (base until 2026-10-28) |
-| security-tooling-01, docker-compose-02, docker-compose-03, openclaw-claude-01, splunk-docker-compose-mcp | docker |
+| security-tooling-01, docker-compose-02, docker-compose-03, openclaw-claude-01, splunk-docker-compose-mcp, hl-bot-01 | docker |
 | github-action-runner, ubuntu-desktop-01, k3s-01 | base (k3s-01 pod logs come from `infrastructure_tooling/otel_collector_k3s`) |
 
 Not yet covered:
