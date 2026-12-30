@@ -24,7 +24,8 @@ repos:
     merge: true
   - name: bmorri13/github_nextjs_portfolio
     merge: true
-  # A merge there publishes an image and deploys nothing: ../apiary pins the digest.
+  # A merge there publishes an image. Renovate then proposes its digest in ../apiary, and
+  # the homelab run above rolls it out.
   - name: bmorri13/apiary
     merge: true
 
@@ -88,6 +89,9 @@ networkPolicy:
     - namespace: authentik
       podLabels: {app.kubernetes.io/name: authentik, app.kubernetes.io/component: server}
       ports: [{protocol: TCP, port: 9000}]
+    - namespace: apiary
+      podLabels: {app.kubernetes.io/name: apiary}
+      ports: [{protocol: TCP, port: 4180}]
     - namespace: toolhive-mcp
       podLabels: {app: virtualmcpserver}
       ports: [{protocol: TCP, port: 4483}]

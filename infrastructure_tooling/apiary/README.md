@@ -18,7 +18,7 @@ values back.
 | ExternalSecrets | `apiary-app` (cookie and CSRF keys), `apiary-github-oauth` (OAuth app), `apiary-ghcr-pull` (image pull secret). |
 | ServiceAccount `apiary` | No automounted token. Two projected tokens: one for the API server, one with audience `vault`. |
 | Role/RoleBinding in `toolhive-mcp` | get the `apiary-catalog` ConfigMap; get/list MCPServer and MCPRemoteProxy; get/list/patch ExternalSecrets; list/delete pods. |
-| NetworkPolicies | Default deny. Egress only to DNS, Vault, the API server, and public HTTPS (GitHub). |
+| NetworkPolicies | Default deny. Ingress on 4180 from the software-factory agent, for its `/readyz` check. Egress only to DNS, Vault, the API server, and public HTTPS (GitHub). |
 
 Everything is behind `enabled` in `values.yaml`. It is `true` now that the
 Vault entries exist and CI has published an image; `false` renders nothing.
@@ -87,15 +87,36 @@ printf "%s" "$T" | kubectl -n vault exec -i vault-0 -- env VAULT_TOKEN="$VT" VAU
 kubectl apply -f infrastructure_tooling/apiary/application.yaml
 ```
 
-`enabled: true` and `image.digest` are already set in `values.yaml`. For a new
-build, change `image.tag` and `image.digest` (from the apiary CI run summary)
-and merge.
+`enabled: true` and `image.tag` are already set in `values.yaml`.
+
+## New images
+
+Every merge in bmorri13/apiary builds, tests and publishes a new `:main` image.
+From there:
+
+1. Renovate sees the new digest and opens a pull request that changes
+   `image.tag` here. The package is private, so Renovate needs to be able to
+   read it: if it can't, the Dependency Dashboard says it failed to look up
+   `ghcr.io/bmorri13/apiary`.
+2. The [software-factory agent](../software_factory/README.md) reads it on its
+   next run. The rule for this image in `.factory/risk.md` lets it merge when
+   the chart renders and apiary answers `/readyz` now. There is no three-day
+   wait: the packages inside had theirs in the apiary repository.
+3. Argo CD rolls it out. The console is away for a few seconds (`Recreate`).
+4. The agent waits for Argo CD to say Synced and Healthy, then asks `/readyz`:
+   can the new version read the catalog and log in to Vault?
+5. If that keeps failing, the agent merges the revert, checks that the old
+   version is back, and a Slack card says so.
+
+To put a version on hold, close Renovate's pull request. To deploy by hand, set
+the digest from the apiary CI run summary and merge.
 
 ## Checks
 
 ```bash
 kubectl -n apiary get externalsecret,pods,ingress
 curl -s -o /dev/null -w '%{http_code}\n' https://apiary.bmosan.com/healthz   # 200 from the tailnet
+curl -s https://apiary.bmosan.com/readyz                                     # ok: Vault and the catalog answer
 curl -s -o /dev/null -w '%{http_code}\n' https://apiary.bmosan.com/          # 302 to GitHub login
 kubectl -n apiary logs deploy/apiary -c apiary | grep apiary.audit           # credential changes
 ```

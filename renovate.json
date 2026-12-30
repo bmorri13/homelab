@@ -368,6 +368,14 @@
         "digest"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Apiary's image (infrastructure_tooling/apiary), built from the private repository bmorri13/apiary: a pull request for each new build of main, which the triage agent merges and checks (.factory/risk.md). No waiting period: the packages inside waited in that repository. No changelogs: this repository is public and that one is not.",
+      "matchPackageNames": [
+        "ghcr.io/bmorri13/apiary"
+      ],
+      "minimumReleaseAge": null,
+      "fetchChangeLogs": "off"
     }
   ]
 }

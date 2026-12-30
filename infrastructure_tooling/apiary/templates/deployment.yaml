@@ -68,6 +68,8 @@ spec:
             - --pass-user-headers=true
             - --skip-provider-button=true
             - --skip-auth-route=GET=^/healthz$
+            # "ok" or "not ready", nothing else: can the app reach Vault and the cluster?
+            - --skip-auth-route=GET=^/readyz$
             - --silence-ping-logging=true
             - --show-debug-on-error=false
           env:
