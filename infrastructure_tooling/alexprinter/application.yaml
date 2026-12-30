@@ -1,0 +1,22 @@
+---
+# ArgoCD Application for the Alex Printer tracker and its tunnel. Apply once:
+#   kubectl apply -f infrastructure_tooling/alexprinter/application.yaml
+# The namespace and the tunnel's token come first: see ../eso_external_secrets_helm.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alexprinter
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/bmorri13/homelab.git
+    targetRevision: HEAD
+    path: infrastructure_tooling/alexprinter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: alexprinter
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
