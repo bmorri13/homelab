@@ -36,6 +36,7 @@ DETECTION_RUNBOOKS = [
     ("HL - Decoy", "decoy.md"),
     ("HL - SSH", "logins.md"),
     ("HL - Proxmox guest destroyed", "proxmox.md"),
+    ("HL - Proxmox user, token", "proxmox.md"),
     ("HL - Proxmox", "logins.md"),
     ("HL - UniFi admin", "logins.md"),
     ("HL - Authentik admin object changed", "authentik-changes.md"),
@@ -60,6 +61,7 @@ DETECTION_RUNBOOKS = [
     ("HL - Reported attacker IP", "threat-indicators.md"),
     ("HL - DNS", "dns.md"),
     ("HL - Cloudflare", "cloudflare.md"),
+    ("HL - GitHub", "github.md"),
     ("HL - Web", "traefik.md"),
 ]
 

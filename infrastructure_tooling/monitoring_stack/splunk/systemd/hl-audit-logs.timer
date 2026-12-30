@@ -1,0 +1,13 @@
+# Installed by scripts/deploy.sh. Every 10 minutes, and 4 minutes after boot. Offset
+# from hl-cloudflare-logs.timer.
+[Unit]
+Description=Send Tailscale and GitHub audit logs to Splunk every 10 minutes
+
+[Timer]
+OnBootSec=4min
+OnCalendar=*:06/10
+RandomizedDelaySec=60
+Persistent=true
+
+[Install]
+WantedBy=timers.target

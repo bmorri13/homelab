@@ -1,0 +1,29 @@
+# Installed by scripts/deploy.sh. Pulls the Tailscale configuration audit log and
+# GitHub repository activity into Splunk through Cribl's HEC input
+# (scripts/audit-logs.py); started by hl-audit-logs.timer. Runs as root only to read
+# the root-only .env (five lines of it); it needs no capabilities and writes only its
+# state directory.
+[Unit]
+Description=Send Tailscale and GitHub audit logs to Splunk (audit-logs.py)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/splunk-stack/scripts/audit-logs.py
+SyslogIdentifier=hl-audit-logs
+StateDirectory=hl-audit-logs
+StateDirectoryMode=0700
+TimeoutStartSec=8min
+Nice=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+SystemCallArchitectures=native

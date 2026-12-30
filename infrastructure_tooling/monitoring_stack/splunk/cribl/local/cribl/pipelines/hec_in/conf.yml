@@ -163,6 +163,18 @@ functions:
       record or a firewall event whose path says "debug" or "health".
   - id: eval
     filter: >-
+      source && source.startsWith('audit-logs:') && ['tailscale:audit', 'github:activity'].includes(sourcetype)
+    conf:
+      add:
+        - name: index
+          value: "'audit'"
+    final: true
+    description: >-
+      Tailscale configuration changes and GitHub repository activity from
+      scripts/audit-logs.py on security-tooling-01: to audit. Final, so no drop rule
+      below can discard an audit record (a branch or an access rule can say "debug").
+  - id: eval
+    filter: >-
       __e['container.name'] == 'cloudflared-tunnel' && __e['container.image.name'] == 'cloudflare/cloudflared'
     conf:
       add:
