@@ -28,6 +28,9 @@ repos:
   # the homelab run above rolls it out.
   - name: bmorri13/apiary
     merge: true
+  # A merge there deploys news.bmosan.com, so the agent checks the live site afterwards.
+  - name: bmorri13/daily_news_app
+    merge: true
 
 # Hard stop for one run.
 activeDeadlineSeconds: 1500
