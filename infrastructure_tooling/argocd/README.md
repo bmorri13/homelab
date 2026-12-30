@@ -7,6 +7,33 @@ Argo CD itself, as it runs in the `argocd` namespace on k3s-01: the upstream non
 
 Argo CD doesn't manage itself here: a bad sync of its own Deployments would leave nothing to fix it. Changes are applied by hand, so merging a change to this directory does nothing until it is applied. Renovate opens pull requests for patch releases of the running minor only, three days after the release (`renovate.json`): merge one, then apply it as below. Minor and major upgrades are started by hand.
 
+## Access to this repository
+
+Argo CD reads `bmorri13/homelab` as a GitHub App that has read access to its contents and nothing else. The `argocd-config` app builds the credential, the Secret `argocd/argocd-repo-homelab`, from Vault (`kv/argocd/github-app`, fields `app_id` and `private_key`). Argo CD uses it whenever the Secret exists, whether the repository is public or private.
+
+To set it up, or to replace the App:
+
+1. On GitHub, **Settings → Developer settings → GitHub Apps → New GitHub App**. Turn off **Webhook → Active**, and set **Repository permissions → Contents** to **Read-only**. Leave every other permission as it is, and allow installation on this account only.
+2. **Install App**, choose **Only select repositories**, and pick `homelab`.
+3. On the App's **General** page, note the **App ID** and choose **Generate a private key**. The browser downloads a `.pem` file.
+4. Store both in Vault, with the App ID and the file's path filled in:
+
+   ```bash
+   APP_ID=1234567
+   ssh root@k3s-01 '{ kubectl -n default get secret vault-token -o jsonpath={.data.token} | base64 -d; echo; cat; } |
+     kubectl -n vault exec -i vault-0 -- sh -c "read -r VAULT_TOKEN; export VAULT_TOKEN; vault kv put kv/argocd/github-app app_id='"$APP_ID"' private_key=-"' < ~/Downloads/<app>.private-key.pem
+   ```
+
+5. Delete the `.pem` file. If the App ever needs another key, generate one: nothing else uses this one.
+6. Load it now instead of within the hour, and check that it arrived:
+
+   ```bash
+   ssh root@k3s-01 'kubectl -n argocd annotate externalsecret argocd-repo-homelab force-sync=$(date +%s) --overwrite
+     kubectl -n argocd get externalsecret argocd-repo-homelab'
+   ```
+
+If the key or the App ID is wrong, or the App is not installed on `homelab`, every Application from this repository shows `ComparisonError` and stops picking up changes. What is already deployed keeps running. Correct the App or the Vault entry, then repeat step 6.
+
 ## Applying a change
 
 From a checkout of `main` on a machine with `kubectl` (it builds the manifests, k3s-01 applies them):

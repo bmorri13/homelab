@@ -1,0 +1,45 @@
+{{- with .Values.homelabRepo }}
+# How Argo CD reads this repository: a GitHub App that can only read its contents.
+# The App's id and private key come from Vault; setup and rotation are in
+# ../../argocd/README.md, section "Access to this repository".
+#
+# Argo CD finds the Secret by its label and compares URLs without the .git suffix, so
+# this one Secret covers every Application here, whichever way it writes repoURL.
+# It uses the credential whenever the Secret exists, even while the repository is
+# public, so a wrong key stops every one of those Applications from refreshing.
+#
+# No githubAppInstallationID: Argo CD looks the installation up from the App.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-repo-homelab
+  namespace: {{ $.Release.Namespace }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: argocd-repo-homelab
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      metadata:
+        labels:
+          argocd.argoproj.io/secret-type: repository
+      data:
+        type: git
+        url: {{ .url }}
+        githubAppID: "{{ `{{ .app_id }}` }}"
+        githubAppPrivateKey: "{{ `{{ .private_key }}` }}"
+  data:
+    {{- range list "app_id" "private_key" }}
+    - secretKey: {{ . }}
+      remoteRef:
+        key: {{ $.Values.homelabRepo.vaultPath }}
+        property: {{ . }}
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+    {{- end }}
+{{- end }}
