@@ -31,6 +31,9 @@ repos:
   # A merge there deploys news.bmosan.com, so the agent checks the live site afterwards.
   - name: bmorri13/daily_news_app
     merge: true
+  # The agent itself: a merge there builds the image every run here starts from.
+  - name: bmorri13/software-factory
+    merge: true
 
 # Hard stop for one run.
 activeDeadlineSeconds: 1500
@@ -59,6 +62,7 @@ argocd:
 # Job objects in these namespaces for that, and nothing else there.
 cronjobNamespaces:
   - toolhive-clients
+  - software-factory
 
 # Probes (a rule's `After merge: probe ...`): one question to the component itself, before
 # the agent merges and again after the rollout. The Splunk one asks through the MCP
