@@ -39,6 +39,12 @@ repos:
   - name: bmorri13/alex_printer_build_counter
     merge: true
 
+# Images built from the owner's own repositories on a registry other than ghcr.io, by
+# their whole name. An update of one has no three-day wait: what is in it was merged, and
+# waited, in the repository that builds it.
+ownImages:
+  - bmo75/alex-printer-build-counter
+
 # Hard stop for one run.
 activeDeadlineSeconds: 1500
 
