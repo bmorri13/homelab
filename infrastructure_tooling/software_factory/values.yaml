@@ -34,6 +34,10 @@ repos:
   # The agent itself: a merge there builds the image every run here starts from.
   - name: bmorri13/software-factory
     merge: true
+  # Like apiary: a merge there publishes an image, and Renovate proposes its digest in
+  # ../alexprinter.
+  - name: bmorri13/alex_printer_build_counter
+    merge: true
 
 # Hard stop for one run.
 activeDeadlineSeconds: 1500

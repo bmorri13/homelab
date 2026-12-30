@@ -1,0 +1,28 @@
+# The Alex Printer tracker, alexprinter.bmosan.com, behind its own Cloudflare tunnel.
+# See README.md.
+#
+# Both images are held by digest. Renovate opens a pull request for each new build, and
+# the software-factory agent merges it and checks the site. Renovate only sees a block
+# named `image` with repository and tag, and no separate digest key: keep that shape.
+
+alexprinter:
+  image:
+    repository: bmo75/alex-printer-build-counter
+    tag: latest@sha256:5db29c89b82c8b40408ab85fc345a862e737ab92000fded5ebf4468e946057c1
+  resources:
+    requests: {cpu: 10m, memory: 96Mi}
+    limits: {memory: 512Mi}
+
+cloudflared:
+  image:
+    repository: cloudflare/cloudflared
+    tag: 2026.10.7@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 256Mi}
+
+tunnel:
+  hostname: alexprinter.bmosan.com
+  # Made by ../eso_external_secrets_helm from kv/cloudflare in Vault.
+  existingSecret: cf-token
+  tokenKey: TUNNEL_TOKEN

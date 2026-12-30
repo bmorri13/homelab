@@ -376,6 +376,13 @@
       ],
       "minimumReleaseAge": null,
       "fetchChangeLogs": "off"
+    },
+    {
+      "description": "The Alex Printer tracker's image (infrastructure_tooling/alexprinter), built from bmorri13/alex_printer_build_counter: like Apiary's, a pull request for each new build, merged and checked by the triage agent. No waiting period: the packages inside waited in that repository.",
+      "matchPackageNames": [
+        "bmo75/alex-printer-build-counter"
+      ],
+      "minimumReleaseAge": null
     }
   ]
 }

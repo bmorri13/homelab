@@ -1,0 +1,6 @@
+apiVersion: v2
+name: alexprinter
+description: Alex Printer tracker and its Cloudflare tunnel (github.com/bmorri13/alex_printer_build_counter)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
