@@ -220,6 +220,24 @@ det("HL - Proxmox login failures",
     suppress="src,user", period="1h",
     description="Failed logins to the Proxmox web UI or API. Nothing logs in with a password routinely (Terraform and Packer use API tokens), so one failure is reported.")
 
+# Unraid's web UI logs "Unsuccessful login user X from IP." and, once it locks the address
+# out for 15 minutes, the same line for every further try. sshd logs "Failed password for
+# [invalid user] X from IP port N". Names are whatever was typed, so the patterns are
+# greedy up to the last " from ".
+det("HL - Unraid login failures",
+    "T1110.001", "Credential Access", "high", "DET0551",
+    "index=infra host=tower sourcetype=linux_secure (\"Unsuccessful login user\" OR (Failed \" from \" port)) "
+    "| rex \"(?i)webgui(?:\\[\\d+\\])?:\\s+unsuccessful login user (?<web_user>.*) from (?<web_src>\\S+?)\\.?(?:\\s+Ignoring login attempts.*)?\\s*$\" "
+    "| rex \"sshd(?:-session)?(?:\\[\\d+\\])?:\\s+Failed \\S+ for (?:invalid user )?(?<ssh_user>.*) from (?<ssh_src>\\S+) port \\d+\" "
+    "| eval via=case(isnotnull(web_src), \"web UI\", isnotnull(ssh_src), \"SSH\") | where isnotnull(via) "
+    "| eval src=coalesce(web_src, ssh_src), user=coalesce(web_user, ssh_user), locked=if(via==\"web UI\" AND like(_raw, \"%Ignoring login attempts%\"), 1, 0) "
+    "| stats count min(_time) as first_seen max(_time) as last_seen max(locked) as locked by host src user via "
+    "| eval object=\"unraid \".via, detail=count.\" failed \".via.\" login\".if(count==1, \"\", \"s\").if(locked==1, \"; Unraid locked the address out for 15 minutes\", \"\") "
+    "| convert ctime(first_seen) ctime(last_seen) ",
+    "log in to Unraid's web UI once with a wrong password",
+    suppress="src,user,object", period="1h",
+    description="Failed logins to the Unraid server's web UI or SSH. Only a person logs in there, so one failure is reported.")
+
 # Packer (.github/workflows/proxmox-packer-builder.yml, token root@pam!packer) deletes
 # and rebuilds its templates every week: VM ids 9000, 9001 and 9005 (server) and 9004
 # and 9006 (desktop), plus the templates' defaults 9002 and 9003 for a local build.
@@ -1204,6 +1222,23 @@ det("HL - Log source stopped sending",
     "stop the Vault audit device (vault audit disable) or Cribl's route for a source for 20 minutes",
     suppress="host,object", period="6h", window=("-24h", "now"),
     description="A log feed that normally never goes quiet for long (k3s API audit, Vault audit, k3s container logs, each host's journald, the UniFi gateway's syslog, the AdGuard DNS query log) has sent nothing past its limit while its host is still up. Turning audit logging off looks like this, and so does a broken pipeline.")
+
+# Unraid logs only a few lines a day and has no collector or metrics, so it can't share
+# the limits above. Its mover logs every night at 03:40 UTC, so a normal gap is at most a
+# day. The appended row keeps the finding
+# coming when the whole 7 days are empty, when tstats returns nothing.
+det("HL - Unraid logs stopped",
+    "T1685", "Defense Impairment", "medium", "DET0497",
+    "| tstats max(_time) as last_seen where index=infra host=tower "
+    "| append [| makeresults | eval last_seen=0 | fields last_seen] | stats max(last_seen) as last_seen "
+    "| eval seen=if(last_seen==0, \"none in 7 days\", strftime(last_seen, \"%F %T %Z\")), last_seen=if(last_seen==0, relative_time(now(), \"-7d\"), last_seen) "
+    "| eval hours=floor((now()-last_seen)/3600) | where hours>=26 "
+    "| eval host=\"tower\", user=\"\", src=\"\", object=\"Unraid syslog\", count=hours, first_seen=last_seen, "
+    "detail=\"no syslog from Unraid for \".hours.\" hours or more (limit 26); last line: \".seen "
+    "| convert ctime(first_seen) ctime(last_seen) ",
+    "in Unraid, set Settings > Syslog Server > Remote syslog server to blank for 26 hours",
+    suppress="host", period="24h", window=("-7d", "now"),
+    description="The Unraid server has sent no syslog for 26 hours, although its mover logs every night: powered off, its syslog setting changed, its address changed, or the Cribl route broken.")
 
 det("HL - Detection search failing",
     "T1685", "Defense Impairment", "high", "DET0497",

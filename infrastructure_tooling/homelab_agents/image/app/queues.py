@@ -38,6 +38,8 @@ DETECTION_RUNBOOKS = [
     ("HL - Proxmox guest destroyed", "proxmox.md"),
     ("HL - Proxmox user, token", "proxmox.md"),
     ("HL - Proxmox", "logins.md"),
+    ("HL - Unraid logs stopped", "telemetry.md"),
+    ("HL - Unraid", "logins.md"),
     ("HL - UniFi admin", "logins.md"),
     ("HL - Authentik admin object changed", "authentik-changes.md"),
     ("HL - Authentik", "logins.md"),
