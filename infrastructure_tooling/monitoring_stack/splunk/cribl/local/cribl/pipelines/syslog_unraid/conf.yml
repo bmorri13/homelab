@@ -7,6 +7,8 @@ functions:
     filter: "true"
     conf:
       add:
+        - name: _time
+          value: Date.now() / 1000
         - name: _raw
           value: _raw.replace(/^<\d+>/, '')
         - name: host
@@ -20,6 +22,8 @@ functions:
     description: >-
       Unraid's syslog to infra. SSH and web UI logins and account changes as
       linux_secure, like the other Linux hosts' (hec_in), so the Unix and Linux add-on
-      and apps/85_linux_auth parse them; everything else as syslog.
+      and apps/85_linux_auth parse them; everything else as syslog. _time is the arrival
+      time: the lines carry the server's local time (UTC) without a zone, and the input
+      reads it as the UniFi gateway's.
 asyncFuncTimeout: 1000
 output: default
