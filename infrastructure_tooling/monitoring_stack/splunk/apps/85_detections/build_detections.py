@@ -1123,12 +1123,12 @@ TS_FINISH = ("| stats count min(_time) as first_seen max(_time) as last_seen val
 
 det("HL - Tailscale access policy, user or setting changed",
     "T1484", "Privilege Escalation", "high", "",
-    "index=audit sourcetype=tailscale:audit NOT object_category IN (NODE, API_KEY) NOT ts_action IN (LOGIN, LOGOUT) "
+    "index=audit sourcetype=tailscale:audit NOT object_category IN (NODE, API_KEY, OAUTH_ACCESS_TOKEN) NOT ts_action IN (LOGIN, LOGOUT) "
     "| eval src=\"\", object=lower(object_category).\" \".coalesce('target.property', object), what=ts_action.\" from \".lower(origin) "
     + TS_FINISH,
     "in the Tailscale admin console, add a comment to the access policy and save",
     window=CF_WINDOW, period="4h",
-    description="The tailnet's access policy, a user or their role, or a tailnet-wide setting such as DNS changed. The policy decides who can reach and SSH into every homelab host.")
+    description="The tailnet's access policy, a user or their role, or a tailnet-wide setting such as DNS changed. The policy decides who can reach and SSH into every homelab host. The short-lived access token an OAuth client gets on each use is left out: the audit log collector gets one every 10 minutes. Creating the client itself is in HL - Tailscale key or API credential created.")
 
 det("HL - Tailscale key or API credential created",
     "T1098.001", "Persistence", "high", "",
