@@ -8,10 +8,11 @@ enabled: true
 
 image:
   repository: ghcr.io/bmorri13/apiary
-  # Pin by digest. CI prints it in the run summary.
-  # apiary v0.1, commit 6600607 (CI run 39726196625).
-  tag: sha-6600607
-  digest: sha256:a80d068cd2101a1ca9ae196155fe7c6dc0a7d78ff500d0812d60cf4f5121988e
+  # The newest build of apiary's main branch, held by digest. Renovate opens a pull
+  # request for each new build, and the software-factory agent merges it and checks the
+  # rollout (README.md, "New images"). Keep tag@digest in one value: Renovate doesn't
+  # see a separate digest key.
+  tag: main@sha256:5fe3d58d831464e2745bb2a566aa943d22ab95cb9a3358889f321e3349eeb479
 
 oauth2Proxy:
   image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
@@ -55,6 +56,11 @@ ingress:
     - fd7a:115c:a1e0::/48
 
 networkPolicy:
+  # The software-factory agent asks /readyz here after a new image is rolled out. It
+  # reaches oauth2-proxy, like everybody else, not the app.
+  probeFrom:
+    namespace: software-factory
+    podLabels: {app.kubernetes.io/name: software-factory}
   # API server as seen after kube-proxy DNAT (same as toolhive_mcp).
   apiServer:
     cidrs:

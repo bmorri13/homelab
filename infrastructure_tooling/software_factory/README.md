@@ -20,7 +20,7 @@ A run that finds nothing new calls no model.
 
 The pod may `get` Argo CD Applications and `list` Jobs in `toolhive-clients`, and nothing else in Kubernetes. It has a read-only root filesystem and can reach only DNS, the API server, HTTPS on the internet, Phoenix, and what its probes ask.
 
-**Probes.** A rule in the risk file can name one under `After merge`, to check that a component does its job and not only that its pod is up. The network policy opens four targets: AdGuard's DNS port, Authentik's server, the ToolHive docs server and the MCP gateway (`networkPolicy.probes` here, and `networkPolicy.probePods` in `../toolhive_mcp/values.yaml` for the other side). At the gateway the pod is `software-factory`, with a short-lived ServiceAccount token and one tool: a read-only Splunk search. The model never gets that tool; code runs a fixed search with it.
+**Probes.** A rule in the risk file can name one under `After merge`, to check that a component does its job and not only that its pod is up. The network policy opens five targets: AdGuard's DNS port, Authentik's server, Apiary, the ToolHive docs server and the MCP gateway (`networkPolicy.probes` here, and for the other side `networkPolicy.probeFrom` in `../apiary/values.yaml` and `networkPolicy.probePods` in `../toolhive_mcp/values.yaml`). At the gateway the pod is `software-factory`, with a short-lived ServiceAccount token and one tool: a read-only Splunk search. The model never gets that tool; code runs a fixed search with it.
 
 ## Alerts
 
