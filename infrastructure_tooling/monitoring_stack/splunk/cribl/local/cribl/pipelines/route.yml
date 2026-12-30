@@ -10,6 +10,16 @@ routes:
     filter: __inputId.startsWith('cribl:')
     clones: []
     output: splunk
+  - id: syslog_unraid
+    name: syslog_unraid
+    final: true
+    disabled: false
+    pipeline: syslog_unraid
+    description: Unraid server syslog, on the same port as UniFi
+    enableOutputExpression: false
+    filter: __inputId.startsWith('syslog:syslog_network:') && /^tower$/i.test(host)
+    clones: []
+    output: splunk
   - id: syslog_network
     name: syslog_network
     final: true

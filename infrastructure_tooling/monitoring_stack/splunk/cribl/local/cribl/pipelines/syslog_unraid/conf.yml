@@ -1,0 +1,25 @@
+functions:
+  - id: drop
+    filter: severity >= 7
+    conf: {}
+    description: Debug-level syslog
+  - id: eval
+    filter: "true"
+    conf:
+      add:
+        - name: _raw
+          value: _raw.replace(/^<\d+>/, '')
+        - name: host
+          value: host.toLowerCase()
+        - name: index
+          value: "'infra'"
+        - name: sourcetype
+          value: >-
+            /^(sshd|sshd-session|sudo|su|login|useradd|userdel|usermod|passwd|chpasswd)$/.test(appname || '') ||
+            /webgui.*: (Successful|Unsuccessful) login user /i.test(_raw) ? 'linux_secure' : 'syslog'
+    description: >-
+      Unraid's syslog to infra. SSH and web UI logins and account changes as
+      linux_secure, like the other Linux hosts' (hec_in), so the Unix and Linux add-on
+      and apps/85_linux_auth parse them; everything else as syslog.
+asyncFuncTimeout: 1000
+output: default
