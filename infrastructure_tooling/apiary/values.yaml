@@ -12,7 +12,7 @@ image:
   # request for each new build, and the software-factory agent merges it and checks the
   # rollout (README.md, "New images"). Keep tag@digest in one value: Renovate doesn't
   # see a separate digest key.
-  tag: main@sha256:cdff86cc9c525d5026e0e885e63592a7d036e94315fc812a50e6b95e094b9214
+  tag: main@sha256:5fe3d58d831464e2745bb2a566aa943d22ab95cb9a3358889f321e3349eeb479
 
 oauth2Proxy:
   image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
