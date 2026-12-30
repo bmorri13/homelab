@@ -105,7 +105,7 @@ services:
       # calls to Splunk, such as a Splunk Search collector or a Splunk HEC destination.
       - NODE_EXTRA_CA_CERTS=/opt/cribl/tls/ca.crt
     ports:
-      - "5514:9515/udp"   # syslog: UniFi gateway -> index=network
+      - "5514:9515/udp"   # syslog: UniFi gateway -> index=network, Unraid -> index=infra
       - "5514:9515/tcp"
       - "8443:8443"       # HEC over HTTPS (homelab CA), token required
     networks:
