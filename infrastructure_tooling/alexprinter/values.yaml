@@ -8,7 +8,7 @@
 alexprinter:
   image:
     repository: bmo75/alex-printer-build-counter
-    tag: latest@sha256:5db29c89b82c8b40408ab85fc345a862e737ab92000fded5ebf4468e946057c1
+    tag: latest@sha256:761c25d1aa3b8f44793e51c4973c1856c74ca5ca916d3000c63f4d604300d4e6
   resources:
     requests: {cpu: 10m, memory: 96Mi}
     limits: {memory: 512Mi}
