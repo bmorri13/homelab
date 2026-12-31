@@ -63,6 +63,8 @@ spec:
                 - name: CLAUDE_CODE_OAUTH_TOKEN
                   valueFrom:
                     secretKeyRef: {name: software-factory-claude, key: token}
+                - name: FACTORY_OWN_IMAGES
+                  value: {{ join "," $.Values.ownImages | quote }}
                 - name: FACTORY_ARGOCD_NAMESPACE
                   value: {{ $.Values.argocd.namespace | quote }}
                 - name: FACTORY_GATEWAY_URL
