@@ -38,6 +38,10 @@ repos:
   # ../alexprinter.
   - name: bmorri13/alex_printer_build_counter
     merge: true
+  # A merge there deploys to docker-compose-03. The deploy itself asks the new container
+  # whether it reaches Claude, YouTube and Supabase, and the agent reads that result.
+  - name: bmorri13/youtube_summarizer_agent_core
+    merge: true
 
 # Images built from the owner's own repositories on a registry other than ghcr.io, by
 # their whole name. An update of one has no three-day wait: what is in it was merged, and
